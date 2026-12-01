@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SAMSUNG SDS · Sorting Task Heatmap</title>
+<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="kpi.css?v=4">
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <a class="logo" id="home" href="dashboard.html" title="Home">SAMSUNG SDS</a>
+    <div class="title">SORTING TASK HEATMAP</div>
+  </div>
+
+  <div class="bar">
+    <label>Date <input type="date" id="date"></label>
+    <button id="btnToday" type="button">Today</button>
+    <button id="btnReload" type="button" class="primary">Refresh</button>
+    <span class="live" id="live"></span>
+  </div>
+
+  <nav class="pgtabs" aria-label="Trang">
+    <a id="tabBoard" href="sorting.html">Productivity</a>
+    <a class="on" id="tabHeat" href="kpi.html">Detail</a>
+  </nav>
+
+  <div id="keys" class="keys" hidden>
+    <form id="keyForm">
+      <h2>Enter SORTING board key</h2>
+      <p>This device will remember the key (it is not stored in the page address).</p>
+      <input id="kSort" type="password" autocomplete="off" placeholder="Board key">
+      <button type="submit" class="primary">Save and open</button>
+    </form>
+  </div>
+
+  <div id="msg" class="msg" hidden></div>
+
+  <main id="main" hidden>
+    <!-- Trang 2: heatmap -->
+    <div id="pg2" class="pg">
+      <section class="panel">
+        <div class="ph"><h3>Tasks per person by hour</h3><span class="tools" data-for="heat"></span></div>
+        <div class="heatctl">
+          <label>Metric <select id="heatMetric"><option value="tasks">Tasks</option><option value="qty">Quantity</option></select></label>
+          <label>Area <select id="heatZone"><option value="">All</option><option value="A">Zone A</option><option value="B">Zone B</option></select></label>
+          <span id="heatInfo" class="hint"></span>
+        </div>
+        <div class="scroll"><table id="heat" class="sortable heat"></table></div>
+        <p class="hint">Darker cell = more. Empty cell = no work that hour (break or not on shift). Click an hour header to sort by it; the last row is the total for each hour.</p>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><h3>By hour</h3><span class="tools" data-for="hourly"></span></div>
+        <div class="scroll"><table id="hourly" class="sortable"></table></div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><h3>Zone / Line</h3><span class="tools" data-for="lines"></span></div>
+        <div class="scroll"><table id="lines" class="sortable"></table></div>
+      </section>
+    </div>
+  </main>
+  <div class="foot">SAMSUNG SDS · SDS-GS25 Binh Dien Warehouse</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="kpi.js?v=6"></script>
+</body>
+</html>

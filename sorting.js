@@ -15,7 +15,7 @@ const I18N = {
   vi: {
     locale: 'vi-VN', name: 'Tiếng Việt',
     title: 'BẢNG NĂNG SUẤT SORTING',
-    date: 'Ngày', today: 'Hôm nay', xlsx: 'Tải Excel', xlsxBusy: 'Đang tạo file…', live: '● Trực tiếp',
+    tabBoard: 'Bảng năng suất', tabKpi: 'Phân tích KPI', date: 'Ngày', today: 'Hôm nay', xlsx: 'Tải Excel', xlsxBusy: 'Đang tạo file…', live: '● Trực tiếp',
     sLines: 'TỔNG TASK', sQty: 'TỔNG SL', sStores: 'CỬA HÀNG', sItems: 'MÃ HÀNG', sPeople: 'NHÂN VIÊN', sLast: 'GIỜ CUỐI',
     thWorker: 'NHÂN VIÊN', thLines: 'TASK', thQty: 'SL', thPerHour: 'SL/GIỜ', thAvg: 'TG TB/TASK',
     hourTitle: 'SẢN LƯỢNG THEO GIỜ (SL)', zoneTitle: 'THEO ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
@@ -31,7 +31,7 @@ const I18N = {
   en: {
     locale: 'en-US', name: 'English',
     title: 'SORTING PRODUCTIVITY BOARD',
-    date: 'Date', today: 'Today', xlsx: 'Download Excel', xlsxBusy: 'Creating file…', live: '● Live',
+    tabBoard: 'Productivity', tabKpi: 'KPI Analysis', date: 'Date', today: 'Today', xlsx: 'Download Excel', xlsxBusy: 'Creating file…', live: '● Live',
     sLines: 'TOTAL TASKS', sQty: 'TOTAL QTY', sStores: 'STORES', sItems: 'ITEMS', sPeople: 'WORKERS', sLast: 'LAST ACTIVITY',
     thWorker: 'WORKER', thLines: 'TASKS', thQty: 'QTY', thPerHour: 'QTY/HR', thAvg: 'AVG TIME',
     hourTitle: 'QTY BY HOUR', zoneTitle: 'BY ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
@@ -46,7 +46,7 @@ const I18N = {
   ko: {
     locale: 'ko-KR', name: '한국어',
     title: '소팅 생산성 현황판',
-    date: '날짜', today: '오늘', xlsx: '엑셀 다운로드', xlsxBusy: '파일 생성 중…', live: '● 실시간',
+    tabBoard: '생산성 현황', tabKpi: 'KPI 분석', date: '날짜', today: '오늘', xlsx: '엑셀 다운로드', xlsxBusy: '파일 생성 중…', live: '● 실시간',
     sLines: '총 태스크', sQty: '총 수량', sStores: '점포', sItems: '상품', sPeople: '작업자', sLast: '마지막 시각',
     thWorker: '작업자', thLines: '태스크', thQty: '수량', thPerHour: '수량/시간', thAvg: '태스크당 평균',
     hourTitle: '시간대별 수량', zoneTitle: '존 / 라인별', thZone: '존', thLine: '라인',
@@ -220,6 +220,8 @@ $('lang').addEventListener('change', e => {
   try { localStorage.setItem('lang', LANG); } catch (err) { /* không lưu được thì thôi */ }
   applyLang();
 });
+// Chuyển sang trang Phân tích KPI, mang theo mã xem bảng (mã nằm sau dấu #, không gửi lên server)
+$('tabKpi').addEventListener('click', e => { e.preventDefault(); const k = getKey(); location.href = 'kpi.html' + (k ? '#key=' + encodeURIComponent(k) : ''); });
 window.addEventListener('hashchange', load);   // đổi/thêm #key=... thì tải lại số liệu ngay
 
 applyLang();

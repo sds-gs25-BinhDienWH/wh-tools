@@ -1,0 +1,108 @@
+/* Trang phân tích Move vs Sort: cùng phong cách với sorting.css / productivity.css (nền trắng, thanh xanh SAMSUNG SDS) */
+:root{--blue:#1428A0;--bar:#1F5FD8;--ink:#111827;--muted:#4B5563;--line:#D1D5DB;--track:#E5E7EB;--red:#C8102E;--green:#15803D;--amber:#B45309;--soft:#F9FAFB}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+.board{min-height:100vh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+.head{display:flex;height:56px;border-bottom:2px solid #0b1f6b}
+.logo{flex:0 0 220px;display:flex;align-items:center;padding-left:16px;color:var(--blue);font-size:22px;font-weight:900;letter-spacing:.02em;text-decoration:none}
+.title{flex:1;display:flex;align-items:center;justify-content:center;background:var(--bar);color:#fff;font-size:20px;font-weight:800;letter-spacing:.02em;text-align:center}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+.bar label{font-weight:700;color:var(--blue);display:flex;align-items:center;gap:8px}
+.bar input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.bar button,.keys button{font:inherit;font-weight:700;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.bar button.primary,.keys button.primary{background:var(--bar);border-color:var(--bar);color:#fff}
+.bar button:disabled{opacity:.55;cursor:wait}
+.chips{display:flex;gap:6px;margin-left:auto}
+.chip{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#E5E7EB;color:var(--muted)}
+.chip.ok{background:#DCFCE7;color:var(--green)}.chip.err{background:#FEE2E2;color:var(--red)}
+.live{color:var(--muted);font-size:13px}
+.keys{display:flex;justify-content:center;padding:40px 16px}
+.keys form{width:min(420px,100%);border:1px solid var(--line);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.keys h2{margin:0;color:var(--blue);font-size:19px}.keys p{margin:0;color:var(--muted);font-size:14px}
+.keys label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.keys input{font:inherit;padding:9px;border:1px solid var(--line);border-radius:6px}
+main{padding:14px 16px;display:flex;flex-direction:column;gap:14px;max-width:1400px;width:100%;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-top:5px solid var(--bar);border-radius:8px;padding:10px 14px}
+.kpi .l{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.04em}
+.kpi .v{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .s{color:var(--muted);font-size:13px;font-weight:600}
+.kpi.green{border-top-color:var(--green)}.kpi.amber{border-top-color:var(--amber)}.kpi.red{border-top-color:var(--red)}
+.kpi.green .v{color:var(--green)}.kpi.amber .v{color:var(--amber)}.kpi.red .v{color:var(--red)}
+.panel{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.panel h3{margin:0 0 8px;color:var(--blue);font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.scroll{overflow-x:auto}
+.hint{margin:8px 0 0;color:var(--muted);font-size:12px}
+/* đối chiếu */
+.recon{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.badge{font-weight:900;font-size:15px;padding:6px 14px;border-radius:99px;color:#fff}
+.badge.green{background:var(--green)}.badge.amber{background:var(--amber)}.badge.red{background:var(--red)}.badge.grey{background:#6B7280}
+.recon .t{font-size:15px;line-height:1.5;flex:1;min-width:260px}
+/* thanh tiến độ */
+.pr{display:grid;grid-template-columns:130px 1fr 110px;align-items:center;gap:8px;margin:6px 0;font-size:14px;font-weight:700}
+.pr .tk{height:18px;background:var(--track);border-radius:4px;overflow:hidden;display:flex}
+.pr .tk i{display:block;height:100%}
+.pr .n{text-align:right;font-variant-numeric:tabular-nums}
+.c-blue{background:var(--bar)}.c-green{background:var(--green)}.c-amber{background:#F59E0B}.c-grey{background:#9CA3AF}.c-red{background:var(--red)}
+.notes{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.45}
+.notes li.warn{color:var(--amber)}.notes li.bad{color:var(--red)}.notes li.good{color:var(--green)}
+/* bảng */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--blue);font-size:12px;font-weight:800;text-align:right;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.bar{width:34%;min-width:120px}
+td.bar div{height:12px;background:var(--bar);border-radius:3px}
+tr.off td{color:#9CA3AF;background:var(--soft)}
+.zrow{display:flex;flex-wrap:wrap;gap:8px}
+.z{border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:110px}
+.z b{display:block;font-size:13px;color:var(--blue)}.z span{font-size:12px;color:var(--muted);font-weight:600}
+.z .zb{height:6px;border-radius:3px;background:var(--bar);margin-top:4px}
+.zhead{margin:10px 0 6px;font-weight:800;font-size:14px}
+.foot{padding:10px 16px 24px;color:var(--muted);font-size:12px}
+/* --- trang KPI Analysis --- */
+.msg{margin:14px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-weight:600}
+.bar .gap{margin-left:8px}
+.bar select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.bar .live{margin-left:auto}
+.panel h3 .sub{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+.mini{font:inherit;font-size:12px;font-weight:700;padding:3px 10px;margin-left:8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;text-transform:none;letter-spacing:0}
+.mini:disabled{opacity:.55}
+.notes.small{font-size:13px;color:var(--muted)}
+table.sortable th{cursor:pointer;user-select:none}
+table.sortable th.on{color:var(--red)}
+td.bar{position:relative}
+td.bar .ix{height:12px;border-radius:3px;background:var(--bar);display:inline-block;vertical-align:middle}
+td.bar .ix.lo{background:var(--red)}td.bar .ix.hi{background:var(--green)}
+td.bar span{margin-left:6px;font-size:12px}
+td.warn{color:var(--amber);font-weight:800}
+tr.slow td{background:#FEF3C7}
+tr.sel td{background:#EEF2FF;font-weight:800}
+table.heat td.hc{text-align:center;min-width:42px;padding:4px 2px}
+table.heat th{text-align:center}table.heat th:first-child{text-align:left}
+td .sm{font-size:11px;font-weight:500;color:var(--muted)}
+td.hint{white-space:normal}
+table.sortable td:nth-child(2),table.sortable th:nth-child(2){text-align:left}
+table.sortable td.bar{width:170px;white-space:nowrap}
+/* --- tab trang, thanh công cụ từng thẻ (sắp xếp + Excel), trang heatmap --- */
+.pgtabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:2px solid var(--line);background:#fff}
+.pgtabs a,.pgtabs button{font:inherit;font-weight:800;padding:9px 18px;text-decoration:none;display:inline-block;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:var(--soft);color:var(--muted);cursor:pointer;margin-bottom:-2px}
+.pgtabs button.on{background:#fff;color:var(--blue);border-color:var(--line);border-bottom:2px solid #fff;box-shadow:inset 0 3px 0 var(--bar)}
+.ph{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:8px}
+.ph h3{margin:0}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.tools label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.tools select,.heatctl select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.tools button{font:inherit;font-size:12px;font-weight:700;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.tools button:hover{background:#EEF2FF}
+.tools button.xls{background:var(--bar);border-color:var(--bar);color:#fff}
+.tools button.xls:hover{background:#174bb5}
+.heatctl{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+.heatctl label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--blue);font-size:13px}
+table.heat th.on{color:var(--red)}
+table.heat td.tc,table.heat tr.tot td{font-weight:800}
+tr.tot td{border-top:2px solid var(--line);background:var(--soft)}
+table.sortable th{cursor:pointer;user-select:none}
