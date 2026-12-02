@@ -5,6 +5,7 @@
 // Trang này có mã nhân viên và dữ liệu giao hàng => chỉ gửi địa chỉ có #key cho người được phép xem.
 
 const PROXY_URL = 'https://script.google.com/macros/s/AKfycbwlsdDJd7GGRSIB9PMv_lV7BAhATWSfbUTy4uvjMugrm0t9pFSJYJq3uEMHmt1q5ixAEg/exec';
+const PLAN_MS = 60000;               // kế hoạch (getAssortingBySku) làm mới mỗi 60 giây
 const REFRESH_MS = 30000;            // làm mới mỗi 30 giây (chỉ khi đang xem ngày hôm nay)
 const RELOAD_MS = 6 * 3600 * 1000;   // tải lại cả trang mỗi 6 giờ để màn hình để lâu vẫn lấy bản mới
 const TIMEOUT_MS = 60000;            // cả ngày ~20.000 dòng, proxy có thể mất vài giây
@@ -121,10 +122,21 @@ async function call(action, date) {
   } finally { clearTimeout(timer); }
 }
 
+// Tổng task / SL kèm kế hoạch: "9.128 / 18.055" (đã xong / kế hoạch). Chưa có kế hoạch thì chỉ hiện số đã xong.
+let plan = null;
+function showTotals(t) {
+  const one = (id, actual, planned) => { $(id).innerHTML = fmt(actual) + (planned ? '<span class="pl"> / ' + fmt(planned) + '</span>' : ''); };
+  one('sLines', t.lines, plan && plan.tasks); one('sQty', t.qty, plan && plan.qty);
+}
+async function loadPlan() {
+  const date = $('date').value || todayStr();
+  try { const p = await call('plan', date); if (p.date === date && ($('date').value || todayStr()) === date) { plan = p; if (last) showTotals(last.total); } }
+  catch (e) { /* proxy chưa có action plan hoặc lỗi tạm: chỉ hiện số đã xong */ }
+}
+
 function render(d) {
   const t = d.total;
-  $('sLines').textContent = fmt(t.lines);
-  $('sQty').textContent = fmt(t.qty);
+  showTotals(t);
   $('sStores').textContent = fmt(t.stores);
   $('sItems').textContent = fmt(t.items);
   $('sPeople').textContent = fmt(d.people.length);
@@ -167,9 +179,12 @@ async function load() {
   loading = true;
   try {
     const date = $('date').value || todayStr();
+    if (plan && plan.date !== date) plan = null;      // đổi ngày: bỏ kế hoạch của ngày cũ
+    const needPlan = !plan;
     const d = await call('summary', date);
     last = d;
     render(d);
+    if (needPlan) loadPlan();                          // lần đầu / đổi ngày: lấy kế hoạch ngay, sau đó mỗi 60 giây
     st = { kind: 'ok', time: new Date().toLocaleTimeString(T().locale, { hour12: false }), auto: date === todayStr() };
   } catch (e) {
     st = { kind: 'err', msg: errText(e) };
@@ -227,4 +242,5 @@ window.addEventListener('hashchange', load);   // đổi/thêm #key=... thì t�
 applyLang();
 load();
 setInterval(() => { if (($('date').value || todayStr()) === todayStr()) load(); }, REFRESH_MS);
+setInterval(() => { if (($('date').value || todayStr()) === todayStr()) loadPlan(); }, PLAN_MS);
 setTimeout(() => location.reload(), RELOAD_MS);

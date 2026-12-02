@@ -76,3 +76,4 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .pgtabs a,.pgtabs button{font:inherit;font-weight:800;padding:9px 18px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#F9FAFB;color:var(--muted);cursor:pointer;margin-bottom:-2px;text-decoration:none;display:inline-block}
 .pgtabs a:hover,.pgtabs button:hover{background:#EEF2FF}
 .pgtabs .on{background:#fff;color:var(--blue);border-bottom:2px solid #fff;box-shadow:inset 0 3px 0 var(--bar)}
+.s .v .pl{font-size:.62em;font-weight:700;color:var(--muted)}
