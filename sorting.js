@@ -20,7 +20,7 @@ const I18N = {
     sLines: 'TỔNG TASK', sQty: 'TỔNG SL', sStores: 'CỬA HÀNG', sItems: 'MÃ HÀNG', sPeople: 'NHÂN VIÊN', sLast: 'GIỜ CUỐI',
     thWorker: 'NHÂN VIÊN', thLines: 'TASK', thQty: 'SL', thPerHour: 'SL/GIỜ', thAvg: 'TG TB/TASK',
     hourTitle: 'SẢN LƯỢNG THEO GIỜ (SL)', zoneTitle: 'THEO ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
-    hourSuffix: 'h', empty: 'Chưa có dữ liệu cho ngày này',
+    hourSuffix: 'h', legQty: 'Cột: SL', legTask: 'Đường: Task', empty: 'Chưa có dữ liệu cho ngày này',
     loading: 'Đang tải…', updated: 'Cập nhật lúc {t}', autoOn: ' · tự làm mới mỗi {n} giây', autoOff: ' · ngày cũ, không tự làm mới',
     errPrefix: 'Không tải được: ', errTimeout: 'quá thời gian chờ', errNoKey: 'Thiếu khoá: thêm #key=... vào cuối địa chỉ',
     errNoLib: 'Chưa tải được thư viện Excel (cần Internet để tải xlsx.full.min.js)',
@@ -36,7 +36,7 @@ const I18N = {
     sLines: 'TOTAL TASKS', sQty: 'TOTAL QTY', sStores: 'STORES', sItems: 'ITEMS', sPeople: 'WORKERS', sLast: 'LAST ACTIVITY',
     thWorker: 'WORKER', thLines: 'TASKS', thQty: 'QTY', thPerHour: 'QTY/HR', thAvg: 'AVG TIME',
     hourTitle: 'QTY BY HOUR', zoneTitle: 'BY ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
-    hourSuffix: 'h', empty: 'No data for this day',
+    hourSuffix: 'h', legQty: 'Bars: Qty', legTask: 'Line: Tasks', empty: 'No data for this day',
     loading: 'Loading…', updated: 'Updated at {t}', autoOn: ' · auto-refresh every {n} s', autoOff: ' · past date, no auto-refresh',
     errPrefix: 'Could not load: ', errTimeout: 'request timed out', errNoKey: 'Missing key: add #key=... to the end of the address',
     errNoLib: 'Excel library failed to load (Internet is required to fetch xlsx.full.min.js)',
@@ -51,7 +51,7 @@ const I18N = {
     sLines: '총 태스크', sQty: '총 수량', sStores: '점포', sItems: '상품', sPeople: '작업자', sLast: '마지막 시각',
     thWorker: '작업자', thLines: '태스크', thQty: '수량', thPerHour: '수량/시간', thAvg: '태스크당 평균',
     hourTitle: '시간대별 수량', zoneTitle: '존 / 라인별', thZone: '존', thLine: '라인',
-    hourSuffix: '시', empty: '해당 날짜의 데이터가 없습니다',
+    hourSuffix: '시', legQty: '막대: 수량', legTask: '선: 태스크', empty: '해당 날짜의 데이터가 없습니다',
     loading: '불러오는 중…', updated: '{t} 업데이트', autoOn: ' · {n}초마다 자동 갱신', autoOff: ' · 지난 날짜, 자동 갱신 안 함',
     errPrefix: '불러오지 못했습니다: ', errTimeout: '응답 시간 초과', errNoKey: '키가 없습니다: 주소 끝에 #key=... 를 추가하세요',
     errNoLib: '엑셀 라이브러리를 불러오지 못했습니다 (xlsx.full.min.js를 받으려면 인터넷이 필요합니다)',
@@ -140,6 +140,23 @@ async function loadPlan() {
   catch (e) { /* proxy chưa có action plan hoặc lỗi tạm: chỉ hiện số đã xong */ }
 }
 
+// Đường số task theo giờ vẽ đè lên cột SL (thang riêng: task cao nhất = cột SL cao nhất).
+function drawTaskLine() {
+  const box = $('hbars'), old = box.querySelector('svg.tl'); if (old) old.remove();
+  const cols = [...box.querySelectorAll('.hb')]; if (!cols.length) return;
+  const b0 = box.getBoundingClientRect(), tmax = Math.max(...cols.map(c => +c.dataset.t));
+  if (!tmax) return;
+  const bars = cols.map(c => c.querySelector('.b').getBoundingClientRect());
+  const base = Math.max(...bars.map(r => r.bottom)), plotH = Math.max(40, base - Math.min(...bars.map(r => r.top)));
+  const pts = cols.map((c, i) => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2 - b0.left, y: base - b0.top - (+c.dataset.t) / tmax * plotH * 0.92, t: +c.dataset.t }; });
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'tl'); svg.setAttribute('width', b0.width); svg.setAttribute('height', b0.height);
+  svg.innerHTML = '<polyline fill="none" stroke="#D97706" stroke-width="3" stroke-linejoin="round" points="' + pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '"/>' +
+    pts.map(p => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#fff" stroke="#D97706" stroke-width="2.5"/>').join('');
+  box.appendChild(svg);
+}
+window.addEventListener('resize', () => { if (last) drawTaskLine(); });
+
 function render(d) {
   const t = d.total;
   showTotals(t);
@@ -160,7 +177,7 @@ function render(d) {
   }).join('') : `<div class="empty">${esc(tr('empty'))}</div>`;
 
   // SL theo giờ: từ giờ sớm nhất có dữ liệu đến giờ muộn nhất (hoặc giờ hiện tại nếu đang xem hôm nay)
-  const byHour = {}; d.hourly.forEach(x => { byHour[x.h] = x.qty; });
+  const byHour = {}, taskHour = {}; d.hourly.forEach(x => { byHour[x.h] = x.qty; taskHour[x.h] = x.lines; });
   const hs = d.hourly.map(x => x.h);
   const isToday = d.from === todayStr();
   const nowH = new Date().getHours();
@@ -170,10 +187,12 @@ function render(d) {
   let html = '';
   for (let h = from; h <= to; h++) {
     const n = byHour[h] || 0;
-    html += `<div class="hb ${isToday && h === nowH ? 'now' : ''}"><div class="n">${n ? fmt(n) : ''}</div>
-      <div class="b" style="height:${n ? Math.max(Math.round(n / hmax * 100), 3) : 0}%"></div><div class="h">${h}${esc(tr('hourSuffix'))}</div></div>`;
+    html += `<div class="hb ${isToday && h === nowH ? 'now' : ''}" data-t="${taskHour[h] || 0}"><div class="n">${n ? fmt(n) : ''}</div>
+      <div class="b" style="height:${n ? Math.max(Math.round(n / hmax * 100), 3) : 0}%"></div><div class="h">${h}${esc(tr('hourSuffix'))}</div><div class="tk">${taskHour[h] ? fmt(taskHour[h]) : ''}</div></div>`;
   }
   $('hbars').innerHTML = html;
+  $('hleg').innerHTML = '<span class="lq">' + esc(tr('legQty')) + '</span><span class="lt">' + esc(tr('legTask')) + '</span>';
+  drawTaskLine();
 
   $('zrows').innerHTML = d.zones.map(z =>
     `<div class="zr"><div>${esc(z.zone)}</div><div>${esc(z.line)}</div><div class="c-n">${fmt(z.lines)}</div><div class="c-n">${fmt(z.qty)}</div></div>`).join('')
