@@ -130,7 +130,7 @@ function showTotals(t) {
     if (!planned) { el.className = 'v' + (id === 'sLines' ? ' red' : ''); el.innerHTML = fmt(actual); return; }
     const pct = Math.min(100, Math.round(actual / planned * 100));
     el.className = 'v pg';
-    el.innerHTML = '<span class="nums">' + fmt(actual) + ' / ' + fmt(planned) + '</span><span class="pb"><span class="ptr"><span class="pfill" style="width:' + pct + '%"></span></span><b>' + pct + '%</b></span>';
+    el.innerHTML = '<span class="nums"><span class="done">' + fmt(actual) + '</span> / ' + fmt(planned) + '</span><span class="pb"><span class="ptr"><span class="pfill" style="width:' + pct + '%"></span></span><b>' + pct + '%</b></span>';
   };
   one('sLines', t.lines, plan && plan.tasks); one('sQty', t.qty, plan && plan.qty);
 }
