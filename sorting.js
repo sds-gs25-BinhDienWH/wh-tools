@@ -125,7 +125,13 @@ async function call(action, date) {
 // Tổng task / SL kèm kế hoạch: "9.128 / 18.055" (đã xong / kế hoạch). Chưa có kế hoạch thì chỉ hiện số đã xong.
 let plan = null;
 function showTotals(t) {
-  const one = (id, actual, planned) => { $(id).innerHTML = fmt(actual) + (planned ? '<span class="pl"> / ' + fmt(planned) + '</span>' : ''); };
+  const one = (id, actual, planned) => {
+    const el = $(id);
+    if (!planned) { el.className = 'v' + (id === 'sLines' ? ' red' : ''); el.innerHTML = fmt(actual); return; }
+    const pct = Math.min(100, Math.round(actual / planned * 100));
+    el.className = 'v pg';
+    el.innerHTML = '<span class="nums">' + fmt(actual) + ' / ' + fmt(planned) + '</span><span class="pb"><span class="ptr"><span class="pfill" style="width:' + pct + '%"></span></span><b>' + pct + '%</b></span>';
+  };
   one('sLines', t.lines, plan && plan.tasks); one('sQty', t.qty, plan && plan.qty);
 }
 async function loadPlan() {
