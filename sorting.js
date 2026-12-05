@@ -18,7 +18,7 @@ const I18N = {
     title: 'BẢNG NĂNG SUẤT SORTING',
     tabBoard: 'Bảng năng suất', tabKpi: 'Chi tiết', date: 'Ngày', today: 'Hôm nay', xlsx: 'Tải Excel', xlsxBusy: 'Đang tạo file…', live: '● Trực tiếp',
     sLines: 'TỔNG TASK', sQty: 'TỔNG SL', sStores: 'CỬA HÀNG', sItems: 'MÃ HÀNG', sPeople: 'NHÂN VIÊN', sLast: 'GIỜ CUỐI',
-    thWorker: 'NHÂN VIÊN', thLines: 'TASK', thQty: 'SL', thPerHour: 'SL/GIỜ', thAvg: 'TG TB/TASK',
+    thWorker: 'NHÂN VIÊN', thLines: 'TASK', thQty: 'SL', thPerHour: 'SL/GIỜ', thAvg: 'TASK/GIỜ',
     hourTitle: 'SẢN LƯỢNG THEO GIỜ (SL)', zoneTitle: 'THEO ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
     hourSuffix: 'h', legQty: 'Cột: SL', legTask: 'Đường: Task', empty: 'Chưa có dữ liệu cho ngày này',
     loading: 'Đang tải…', updated: 'Cập nhật lúc {t}', autoOn: ' · tự làm mới mỗi {n} giây', autoOff: ' · ngày cũ, không tự làm mới',
@@ -34,7 +34,7 @@ const I18N = {
     title: 'SORTING PRODUCTIVITY BOARD',
     tabBoard: 'Productivity', tabKpi: 'Details', date: 'Date', today: 'Today', xlsx: 'Download Excel', xlsxBusy: 'Creating file…', live: '● Live',
     sLines: 'TOTAL TASKS', sQty: 'TOTAL QTY', sStores: 'STORES', sItems: 'ITEMS', sPeople: 'WORKERS', sLast: 'LAST ACTIVITY',
-    thWorker: 'WORKER', thLines: 'TASKS', thQty: 'QTY', thPerHour: 'QTY/HR', thAvg: 'AVG TIME',
+    thWorker: 'WORKER', thLines: 'TASKS', thQty: 'QTY', thPerHour: 'QTY/HR', thAvg: 'TASKS/HR',
     hourTitle: 'QTY BY HOUR', zoneTitle: 'BY ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
     hourSuffix: 'h', legQty: 'Bars: Qty', legTask: 'Line: Tasks', empty: 'No data for this day',
     loading: 'Loading…', updated: 'Updated at {t}', autoOn: ' · auto-refresh every {n} s', autoOff: ' · past date, no auto-refresh',
@@ -49,7 +49,7 @@ const I18N = {
     title: '소팅 생산성 현황판',
     tabBoard: '생산성 현황', tabKpi: '상세', date: '날짜', today: '오늘', xlsx: '엑셀 다운로드', xlsxBusy: '파일 생성 중…', live: '● 실시간',
     sLines: '총 태스크', sQty: '총 수량', sStores: '점포', sItems: '상품', sPeople: '작업자', sLast: '마지막 시각',
-    thWorker: '작업자', thLines: '태스크', thQty: '수량', thPerHour: '수량/시간', thAvg: '태스크당 평균',
+    thWorker: '작업자', thLines: '태스크', thQty: '수량', thPerHour: '수량/시간', thAvg: '태스크/시간',
     hourTitle: '시간대별 수량', zoneTitle: '존 / 라인별', thZone: '존', thLine: '라인',
     hourSuffix: '시', legQty: '막대: 수량', legTask: '선: 태스크', empty: '해당 날짜의 데이터가 없습니다',
     loading: '불러오는 중…', updated: '{t} 업데이트', autoOn: ' · {n}초마다 자동 갱신', autoOff: ' · 지난 날짜, 자동 갱신 안 함',
@@ -167,13 +167,15 @@ function render(d) {
 
   // Bảng nhân viên: thanh tiến độ = SL so với người làm nhiều nhất (người nhiều nhất = 100%)
   const max = Math.max(1, ...d.people.map(p => p.qty));
+  // Task/giờ: cùng cách tính với SL/giờ (số task / khoảng từ task đầu đến task cuối, tối thiểu 1 phút)
+  const tasksPerHour = p => Math.round(p.lines / Math.max(1, (Date.parse(p.last) - Date.parse(p.first)) / 60000) * 60);
   const rowHtml = (p, i) => {
     const pct = Math.round(p.qty / max * 100);
     return `<div class="tr"><div class="c-no">${i + 1}</div>
       <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub">${p.name ? esc(p.id) + ' · ' : ''}${hhmm(p.first)} → ${hhmm(p.last)}</span></div>
       <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div>
-      <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${p.avgSec ? mmss(p.avgSec) : '–'}</div>
-      <div class="c-bar"><div class="pct">${pct}%</div><div class="track"><i style="width:${pct}%"></i></div></div></div>`;
+      <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${fmt(tasksPerHour(p))}</div>
+      <div class="c-bar"><div class="track" title="${pct}%"><i style="width:${pct}%"></i></div></div></div>`;
   };
   // Chia danh sách làm 2 nửa đặt cạnh nhau để thấy đủ tên không cần cuộn (nửa trái = thứ hạng đầu).
   const ppl = d.people, split = ppl.length > 8 ? Math.ceil(ppl.length / 2) : ppl.length;
