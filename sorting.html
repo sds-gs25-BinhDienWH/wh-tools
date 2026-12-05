@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Sorting Productivity</title>
 <link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
-<link rel="stylesheet" href="sorting.css?v=9">
+<link rel="stylesheet" href="sorting.css?v=10">
 </head>
 <body>
 <div class="board">
@@ -42,9 +42,15 @@
   </div>
 
   <div class="cols">
-    <div class="tbl">
-      <div class="tr th"><div class="c-no">#</div><div class="c-name" data-i18n="thWorker"></div><div class="c-n" data-i18n="thLines"></div><div class="c-n" data-i18n="thQty"></div><div class="c-n" data-i18n="thPerHour"></div><div class="c-n" data-i18n="thAvg"></div><div class="c-bar">PROGRESS %</div></div>
-      <div id="rows"></div>
+    <div class="tbl" id="tblbox">
+      <div class="half">
+        <div class="tr th"><div class="c-no">#</div><div class="c-name" data-i18n="thWorker"></div><div class="c-n" data-i18n="thLines"></div><div class="c-n" data-i18n="thQty"></div><div class="c-n" data-i18n="thPerHour"></div><div class="c-n" data-i18n="thAvg"></div><div class="c-bar">PROGRESS %</div></div>
+        <div id="rows"></div>
+      </div>
+      <div class="half" id="half2" hidden>
+        <div class="tr th"><div class="c-no">#</div><div class="c-name" data-i18n="thWorker"></div><div class="c-n" data-i18n="thLines"></div><div class="c-n" data-i18n="thQty"></div><div class="c-n" data-i18n="thPerHour"></div><div class="c-n" data-i18n="thAvg"></div><div class="c-bar">PROGRESS %</div></div>
+        <div id="rows2"></div>
+      </div>
     </div>
     <div class="side">
       <div class="hr">
@@ -63,6 +69,6 @@
   <div class="foot"><span class="dot" id="dot"></span><span id="status"></span><span class="r">SAMSUNG SDS · SDS-GS25 Binh Dien Warehouse</span></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="sorting.js?v=8"></script>
+<script src="sorting.js?v=9"></script>
 </body>
 </html>

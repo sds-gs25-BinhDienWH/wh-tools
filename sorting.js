@@ -167,14 +167,20 @@ function render(d) {
 
   // Bảng nhân viên: thanh tiến độ = SL so với người làm nhiều nhất (người nhiều nhất = 100%)
   const max = Math.max(1, ...d.people.map(p => p.qty));
-  $('rows').innerHTML = d.people.length ? d.people.map((p, i) => {
+  const rowHtml = (p, i) => {
     const pct = Math.round(p.qty / max * 100);
     return `<div class="tr"><div class="c-no">${i + 1}</div>
       <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub">${p.name ? esc(p.id) + ' · ' : ''}${hhmm(p.first)} → ${hhmm(p.last)}</span></div>
       <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div>
       <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${p.avgSec ? mmss(p.avgSec) : '–'}</div>
       <div class="c-bar"><div class="pct">${pct}%</div><div class="track"><i style="width:${pct}%"></i></div></div></div>`;
-  }).join('') : `<div class="empty">${esc(tr('empty'))}</div>`;
+  };
+  // Chia danh sách làm 2 nửa đặt cạnh nhau để thấy đủ tên không cần cuộn (nửa trái = thứ hạng đầu).
+  const ppl = d.people, split = ppl.length > 8 ? Math.ceil(ppl.length / 2) : ppl.length;
+  $('rows').innerHTML = ppl.length ? ppl.slice(0, split).map((p, i) => rowHtml(p, i)).join('') : `<div class="empty">${esc(tr('empty'))}</div>`;
+  $('rows2').innerHTML = ppl.slice(split).map((p, i) => rowHtml(p, split + i)).join('');
+  $('half2').hidden = ppl.length <= split;
+  $('tblbox').classList.toggle('two', ppl.length > split);
 
   // SL theo giờ: từ giờ sớm nhất có dữ liệu đến giờ muộn nhất (hoặc giờ hiện tại nếu đang xem hôm nay)
   const byHour = {}, taskHour = {}; d.hourly.forEach(x => { byHour[x.h] = x.qty; taskHour[x.h] = x.lines; });

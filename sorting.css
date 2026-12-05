@@ -29,11 +29,13 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .s .v{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .s .v.red{color:var(--red)}
 
-.cols{flex:1;display:grid;grid-template-columns:1.9fr 1fr;min-height:0}
-.tbl{padding:8px 16px;border-right:1px solid var(--line)}
-.tr{display:grid;grid-template-columns:32px 1fr 70px 80px 80px 90px 180px;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cols{flex:1;display:flex;flex-direction:column;min-height:0}
+.tbl{display:grid;grid-template-columns:1fr;gap:0 24px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.tbl.two{grid-template-columns:1fr 1fr}
+.half[hidden]{display:none}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 66px 66px 70px minmax(90px,150px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tr.th{border-bottom:2px solid var(--line);color:var(--blue);font-weight:800;font-size:12px;position:sticky;top:0;background:#fff}
-#rows .tr{font-size:16px;font-weight:700}
+#rows .tr,#rows2 .tr{font-size:15px;font-weight:700}
 .c-no{color:var(--muted);text-align:right}
 .c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-n{text-align:right;font-variant-numeric:tabular-nums}
@@ -45,7 +47,8 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .sub{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .empty{padding:40px 0;text-align:center;color:var(--muted);font-size:18px;font-weight:700}
 
-.side{display:flex;flex-direction:column;min-width:0}
+.side{display:grid;grid-template-columns:1.4fr 1fr;min-width:0}
+.side .hr{border-bottom:0;border-right:1px solid var(--line)}
 .hr,.zn{padding:8px 16px}
 .hr{border-bottom:1px solid var(--line)}
 .hr-t{color:var(--blue);font-weight:800;font-size:12px;padding-bottom:6px;border-bottom:2px solid var(--line)}
@@ -65,8 +68,11 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 
 @media (max-width:820px){
   .cols{grid-template-columns:1fr}
-  .tbl{border-right:0;overflow-x:auto}
-  .tr{min-width:640px}
+  .tbl{overflow-x:auto}
+  .tr{min-width:560px}
+  .tbl.two{grid-template-columns:1fr}
+  .side{grid-template-columns:1fr}
+  .side .hr{border-right:0;border-bottom:1px solid var(--line)}
   .logo{flex-basis:130px;font-size:15px}
   .title{font-size:14px}
   .s .v{font-size:22px}
