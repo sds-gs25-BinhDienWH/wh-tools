@@ -86,7 +86,7 @@ function analyze(rows, names, gapSec) {
     active += starts * median(paces);   // task đầu ca / sau nghỉ: tính bằng nhịp trung vị của chính người đó
     const first = ts[0].sc, last = ts[ts.length - 1].cf, span = (last - first) / 1000, qty = sum(ts.map(t => t.q));
     const idle = Math.max(0, span - active), activeH = active / 3600;
-    people.push({ w, name: names[w] ? names[w].name : w, full: names[w] ? names[w].full : w, tasks: ts.length, qty, active, activeH, span, idle, first, last,
+    people.push({ w, name: (names[w] && names[w].name) || w, full: (names[w] && names[w].full) || w, pos: (names[w] && names[w].pos) || '', tasks: ts.length, qty, active, activeH, span, idle, first, last,
       qph: activeH >= MIN_ACTIVE_H ? qty / activeH : null, tph: activeH >= MIN_ACTIVE_H ? ts.length / activeH : null,
       pace: median(paces), brk: sum(breaks.filter(b => b.w === w).map(b => b.len)) / 60,
       brkOther: sum(breaks.filter(b => b.w === w && !b.lunch).map(b => b.len)) / 60, byHour: {} });
@@ -185,10 +185,11 @@ function renderHeat() {
     p.byH[t.h] = (p.byH[t.h] || 0) + v; p.tot += v;
   });
   const names = {}; a.people.forEach(p => { names[p.w] = p; });
-  const rows = Object.values(by).map(p => ({ ...p, name: (names[p.w] || { name: p.w }).name, full: (names[p.w] || { full: p.w }).full, first: Math.min(...Object.keys(p.byH).map(Number)), last: Math.max(...Object.keys(p.byH).map(Number)) }));
+  const rows = Object.values(by).map(p => ({ ...p, name: (names[p.w] || {}).name || p.w, full: (names[p.w] || {}).full || p.w, pos: (names[p.w] || {}).pos || '', first: Math.min(...Object.keys(p.byH).map(Number)), last: Math.max(...Object.keys(p.byH).map(Number)) }));
   const max = Math.max(1, ...rows.flatMap(p => Object.values(p.byH))), unit = heatMetric === 'tasks' ? 'tasks' : 'qty';
   const total = { tot: sum(rows.map(r => r.tot)) }; hs.forEach(h => { total['h' + h] = sum(rows.map(r => r.byH[h] || 0)); });
-  const cols = [{ k: 'name', label: 'Employee', v: r => r.name.toLowerCase(), f: r => '<span title="' + esc(r.full) + '">' + esc(r.name) + '</span>', x: r => r.name }]
+  const cols = [{ k: 'name', label: 'Employee', v: r => r.name.toLowerCase(), f: r => '<span title="' + esc(r.full) + '">' + esc(r.name) + '</span>', x: r => r.name },
+    { k: 'pos', label: 'Position', v: r => (r.pos || '').toLowerCase(), f: r => esc(r.pos), x: r => r.pos }]
     .concat(hs.map(h => ({ k: 'h' + h, label: h + 'h', v: r => r.byH[h] || 0, f: r => { const n = r.byH[h] || 0; return n ? String(fmt(n)) : ''; }, cls: () => 'hc',
       style: r => { const n = r.byH[h] || 0; return n ? 'background:rgba(31,95,216,' + (0.12 + 0.88 * n / max).toFixed(2) + ');color:' + (n / max > 0.5 ? '#fff' : '#111827') : ''; } })))
     .concat([{ k: 'tot', label: 'Total', v: r => r.tot, cls: () => 'tc' }, { k: 'first', label: 'First hour', v: r => r.first, f: r => r.first + 'h' }, { k: 'last', label: 'Last hour', v: r => r.last, f: r => r.last + 'h' }]);
