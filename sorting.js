@@ -20,7 +20,7 @@ const I18N = {
     sLines: 'TỔNG TASK', sQty: 'TỔNG SL', sStores: 'CỬA HÀNG', sItems: 'MÃ HÀNG', sPeople: 'NHÂN VIÊN', sLast: 'GIỜ CUỐI',
     thWorker: 'NHÂN VIÊN', thLines: 'TASK', thQty: 'SL', thPerHour: 'SL/GIỜ', thAvg: 'TASK/GIỜ',
     hourTitle: 'SẢN LƯỢNG THEO GIỜ (SL)', zoneTitle: 'THEO ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
-    hourSuffix: 'h', legQty: 'Cột: SL', legTask: 'Đường: Task', empty: 'Chưa có dữ liệu cho ngày này',
+    hourSuffix: 'h', startAt: 'Bắt đầu', legQty: 'Cột: SL', legTask: 'Đường: Task', empty: 'Chưa có dữ liệu cho ngày này',
     loading: 'Đang tải…', updated: 'Cập nhật lúc {t}', autoOn: ' · tự làm mới mỗi {n} giây', autoOff: ' · ngày cũ, không tự làm mới',
     errPrefix: 'Không tải được: ', errTimeout: 'quá thời gian chờ', errNoKey: 'Thiếu khoá: thêm #key=... vào cuối địa chỉ',
     errNoLib: 'Chưa tải được thư viện Excel (cần Internet để tải xlsx.full.min.js)',
@@ -36,7 +36,7 @@ const I18N = {
     sLines: 'TOTAL TASKS', sQty: 'TOTAL QTY', sStores: 'STORES', sItems: 'ITEMS', sPeople: 'WORKERS', sLast: 'LAST ACTIVITY',
     thWorker: 'WORKER', thLines: 'TASKS', thQty: 'QTY', thPerHour: 'QTY/HR', thAvg: 'TASKS/HR',
     hourTitle: 'QTY BY HOUR', zoneTitle: 'BY ZONE / LINE', thZone: 'ZONE', thLine: 'LINE',
-    hourSuffix: 'h', legQty: 'Bars: Qty', legTask: 'Line: Tasks', empty: 'No data for this day',
+    hourSuffix: 'h', startAt: 'Start', legQty: 'Bars: Qty', legTask: 'Line: Tasks', empty: 'No data for this day',
     loading: 'Loading…', updated: 'Updated at {t}', autoOn: ' · auto-refresh every {n} s', autoOff: ' · past date, no auto-refresh',
     errPrefix: 'Could not load: ', errTimeout: 'request timed out', errNoKey: 'Missing key: add #key=... to the end of the address',
     errNoLib: 'Excel library failed to load (Internet is required to fetch xlsx.full.min.js)',
@@ -51,7 +51,7 @@ const I18N = {
     sLines: '총 태스크', sQty: '총 수량', sStores: '점포', sItems: '상품', sPeople: '작업자', sLast: '마지막 시각',
     thWorker: '작업자', thLines: '태스크', thQty: '수량', thPerHour: '수량/시간', thAvg: '태스크/시간',
     hourTitle: '시간대별 수량', zoneTitle: '존 / 라인별', thZone: '존', thLine: '라인',
-    hourSuffix: '시', legQty: '막대: 수량', legTask: '선: 태스크', empty: '해당 날짜의 데이터가 없습니다',
+    hourSuffix: '시', startAt: '시작', legQty: '막대: 수량', legTask: '선: 태스크', empty: '해당 날짜의 데이터가 없습니다',
     loading: '불러오는 중…', updated: '{t} 업데이트', autoOn: ' · {n}초마다 자동 갱신', autoOff: ' · 지난 날짜, 자동 갱신 안 함',
     errPrefix: '불러오지 못했습니다: ', errTimeout: '응답 시간 초과', errNoKey: '키가 없습니다: 주소 끝에 #key=... 를 추가하세요',
     errNoLib: '엑셀 라이브러리를 불러오지 못했습니다 (xlsx.full.min.js를 받으려면 인터넷이 필요합니다)',
@@ -172,7 +172,7 @@ function render(d) {
   const rowHtml = (p, i) => {
     const pct = Math.round(p.qty / max * 100);
     return `<div class="tr"><div class="c-no">${i + 1}</div>
-      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub">${esc(p.pos || '')}</span></div>
+      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}${p.name ? ' <small class="wid">' + esc(p.id) + '</small>' : ''}<span class="sub">${esc(p.pos || '')}${p.pos ? ' · ' : ''}${tr('startAt')} ${hhmm(p.firstScan || p.first)}</span></div>
       <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div>
       <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${fmt(tasksPerHour(p))}</div>
       <div class="c-bar"><div class="track" title="${pct}%"><i style="width:${pct}%"></i></div></div></div>`;

@@ -94,3 +94,4 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 svg.tl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .hb .tk{font-size:11px;font-weight:800;color:#B45309;min-height:14px;margin-top:1px;font-variant-numeric:tabular-nums}
 .hb .n{position:relative;z-index:2;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.wid{font-size:11px;font-weight:600;color:var(--muted);margin-left:4px}
