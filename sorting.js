@@ -172,7 +172,7 @@ function render(d) {
   const rowHtml = (p, i) => {
     const pct = Math.round(p.qty / max * 100);
     return `<div class="tr"><div class="c-no">${i + 1}</div>
-      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub">${p.name ? esc(p.id) + ' · ' : ''}${hhmm(p.first)} → ${hhmm(p.last)}</span></div>
+      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub">${esc(p.pos || '')}</span></div>
       <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div>
       <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${fmt(tasksPerHour(p))}</div>
       <div class="c-bar"><div class="track" title="${pct}%"><i style="width:${pct}%"></i></div></div></div>`;
