@@ -34,7 +34,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .tbl.two{grid-template-columns:1fr 1fr}
 .half[hidden]{display:none}
 .tbl.two .half:first-child{padding-right:22px}
-.tbl.two .half + .half{padding-left:22px;border-left:4px solid var(--bar)}
+.tbl.two .half + .half{padding-left:22px;border-left:2px dashed var(--red)}
 .tr{display:grid;grid-template-columns:28px minmax(0,1fr) 128px 56px 66px 66px 70px minmax(70px,110px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tr.th{border-bottom:2px solid var(--line);color:var(--blue);font-weight:800;font-size:12px;position:sticky;top:0;background:#fff}
 #rows .tr,#rows2 .tr{font-size:15px;font-weight:700}
