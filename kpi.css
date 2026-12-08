@@ -106,9 +106,6 @@ table.heat th.on{color:var(--red)}
 table.heat td.tc,table.heat tr.tot td{font-weight:800}
 tr.tot td{border-top:2px solid var(--line);background:var(--soft)}
 table.sortable th{cursor:pointer;user-select:none}
-/* heatmap: thu gọn theo nội dung, không kéo giãn hết chiều ngang */
-table.heat{width:auto;min-width:0}
-table.heat th,table.heat td{white-space:nowrap;padding-left:10px;padding-right:10px}
-table.heat td.hc,table.heat th{min-width:52px}
-table.heat td:nth-child(2),table.heat th:nth-child(2){text-align:left}
-table.heat td.tc,table.heat th:nth-last-child(3){padding-left:16px}
+/* heatmap: chỉ thu hẹp cột Employee + Position (vừa chữ), các cột còn lại vẫn giãn hết chiều ngang */
+table.heat th:nth-child(-n+2),table.heat td:nth-child(-n+2){width:1%;white-space:nowrap}
+table.heat td:nth-child(2),table.heat th:nth-child(2){text-align:left;padding-right:24px}
