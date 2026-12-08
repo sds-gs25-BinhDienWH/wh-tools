@@ -30,19 +30,21 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .s .v.red{color:var(--red)}
 
 .cols{flex:1;display:flex;flex-direction:column;min-height:0}
-.tbl{display:grid;grid-template-columns:1fr;gap:0 24px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.tbl{display:grid;grid-template-columns:1fr;gap:0;padding:8px 16px;border-bottom:1px solid var(--line)}
 .tbl.two{grid-template-columns:1fr 1fr}
 .half[hidden]{display:none}
-.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 66px 66px 70px minmax(90px,150px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tbl.two .half:first-child{padding-right:22px}
+.tbl.two .half + .half{padding-left:22px;border-left:4px solid var(--bar)}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 66px 66px 70px minmax(70px,110px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tr.th{border-bottom:2px solid var(--line);color:var(--blue);font-weight:800;font-size:12px;position:sticky;top:0;background:#fff}
-#rows .tr,#rows2 .tr{font-size:15px;font-weight:700}
+#rows .tr,#rows2 .tr{font-size:15px;font-weight:700;padding:6px 0}
 .c-no{color:var(--muted);text-align:right}
 .c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-n{text-align:right;font-variant-numeric:tabular-nums}
 .c-bar{display:flex;align-items:center;gap:8px}
 .th .c-bar{justify-content:flex-start}
 .pct{flex:0 0 40px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
-.track{flex:1;height:16px;background:var(--track);border:1px solid #cfd4dc}
+.track{flex:1;height:10px;background:var(--track);border:1px solid #cfd4dc}
 .track i{display:block;height:100%;background:linear-gradient(180deg,#22a24b,#0f7a33 55%,#22a24b)}
 .sub{display:block;font-size:11px;font-weight:600;color:var(--muted)}
 .empty{padding:40px 0;text-align:center;color:var(--muted);font-size:18px;font-weight:700}
@@ -95,3 +97,5 @@ svg.tl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .hb .tk{font-size:11px;font-weight:800;color:#B45309;min-height:14px;margin-top:1px;font-variant-numeric:tabular-nums}
 .hb .n{position:relative;z-index:2;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .wid{font-size:10px;font-weight:600;color:var(--muted);margin-left:3px;vertical-align:-3px}
+.c-name{display:flex;align-items:baseline;gap:10px;min-width:0}
+.c-name .sub{display:block;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
