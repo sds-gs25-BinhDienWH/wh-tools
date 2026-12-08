@@ -35,9 +35,9 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 .half[hidden]{display:none}
 .tbl.two .half:first-child{padding-right:22px}
 .tbl.two .half + .half{padding-left:22px;border-left:4px solid var(--bar)}
-.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 66px 66px 70px minmax(70px,110px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 128px 56px 66px 66px 70px minmax(70px,110px);align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tr.th{border-bottom:2px solid var(--line);color:var(--blue);font-weight:800;font-size:12px;position:sticky;top:0;background:#fff}
-#rows .tr,#rows2 .tr{font-size:15px;font-weight:700;padding:6px 0}
+#rows .tr,#rows2 .tr{font-size:15px;font-weight:700}
 .c-no{color:var(--muted);text-align:right}
 .c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .c-n{text-align:right;font-variant-numeric:tabular-nums}
@@ -71,7 +71,7 @@ html,body{margin:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Arial
 @media (max-width:820px){
   .cols{grid-template-columns:1fr}
   .tbl{overflow-x:auto}
-  .tr{min-width:560px}
+  .tr{min-width:700px}
   .tbl.two{grid-template-columns:1fr}
   .side{grid-template-columns:1fr}
   .side .hr{border-right:0;border-bottom:1px solid var(--line)}
@@ -97,5 +97,9 @@ svg.tl{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .hb .tk{font-size:11px;font-weight:800;color:#B45309;min-height:14px;margin-top:1px;font-variant-numeric:tabular-nums}
 .hb .n{position:relative;z-index:2;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .wid{font-size:10px;font-weight:600;color:var(--muted);margin-left:3px;vertical-align:-3px}
-.c-name{display:flex;align-items:baseline;gap:10px;min-width:0}
-.c-name .sub{display:block;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.c-pos{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:700;color:var(--muted)}
+.tr.th .c-pos{font-size:12px;font-weight:800;color:var(--blue)}
+.flt{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:8px 16px 0}
+.flt label{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--blue);font-size:13px}
+.flt select,.flt button{font:inherit;font-size:13px;font-weight:700;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+.flt button:hover{background:#EEF2FF}
