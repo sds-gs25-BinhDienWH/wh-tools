@@ -172,7 +172,7 @@ function render(d) {
   const rowHtml = (p, i) => {
     const pct = Math.round(p.qty / max * 100);
     return `<div class="tr"><div class="c-no">${i + 1}</div>
-      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}${p.name ? '<small class="wid" title="' + esc(p.id) + '">' + esc(String(p.id).slice(-4)) + '</small>' : ''}<span class="sub">${esc(p.pos || '')}${p.pos ? ' · ' : ''}${tr('startAt')} ${hhmm(p.firstScan || p.first)}</span></div>
+      <div class="c-name" title="${esc(p.full || p.name || p.id)}">${esc(p.name || p.id)}<span class="sub" title="${esc(p.id)}">${[p.pos, p.name ? String(p.id).slice(-4) : '', tr('startAt') + ' ' + hhmm(p.firstScan || p.first)].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div>
       <div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${fmt(tasksPerHour(p))}</div>
       <div class="c-bar"><div class="track" title="${pct}%"><i style="width:${pct}%"></i></div></div></div>`;
