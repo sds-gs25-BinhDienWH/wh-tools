@@ -223,7 +223,7 @@ const PH = (() => {
     renderStats();
     if (raw) {
       const ms = matchStores(raw).slice(0, 40);
-      box.innerHTML = ms.length ? ms.map(s => storeBtn(s, true)).join('') : '<div class="sg-note">' + (P.stores.length ? 'Không có cửa hàng khớp.' : 'Chưa tải được danh sách cửa hàng: nhập đủ 4 chữ số (vd 0052) rồi Enter.') + '</div>';
+      box.innerHTML = ms.length ? ms.map(s => storeBtn(s, true)).join('') : '<div class="sg-note">' + (P.stores.length ? 'Không có cửa hàng khớp.' : 'Chưa tải được danh sách cửa hàng: nhập đủ 4 chữ số (vd 0052) rồi Enter.') + (/^\d{4}$/.test(g('phQ').value.replace(/^vn/i, '').trim()) && !ms.some(s => s.num === g('phQ').value.replace(/^vn/i, '').trim()) ? '<div class="sg-note">Cửa hàng chưa có trong danh sách: bấm Enter để vẫn chụp theo mã VN' + esc(g('phQ').value.replace(/^vn/i, '').trim()) + '.</div>' : '') + '</div>';
       return;
     }
     const trips = planTrips();
@@ -265,7 +265,8 @@ const PH = (() => {
     const raw = g('phQ').value.trim(); if (!raw) return;
     const ms = matchStores(raw), q = raw.replace(/\D/g, '');
     if (ms.length && (ms.length === 1 || ms[0].num === q)) { pickStore(ms[0]); return; }
-    if (!P.stores.length && /^\d{4}$/.test(q)) { pickStore({ id: 'VN' + q, num: q, name: '' }); return; } // chưa có danh sách: chấp nhận số 4 chữ số
+    // Chưa có danh sách, hoặc cửa hàng MỚI chưa được thêm vào danh sách: vẫn chấp nhận số 4 chữ số (không có tên), ảnh vẫn lưu theo mã cửa hàng
+    if (/^\d{4}$/.test(q) && raw.replace(/^vn/i, '').trim() === q) { pickStore({ id: 'VN' + q, num: q, name: '' }); return; }
     beep(false); g('phQMsg').textContent = ms.length ? 'Có nhiều cửa hàng khớp, bấm chọn một cửa hàng.' : 'Không có cửa hàng khớp.';
   }
 
