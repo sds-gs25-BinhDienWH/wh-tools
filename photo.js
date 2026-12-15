@@ -109,6 +109,7 @@ const PH = (() => {
   const storeById = id => P.stores.find(s => s.id === id) || { id, num: id.slice(2), name: '' };
 
   async function loadPlan(force) {
+    return;   // ĐÃ TẮT truck plan (người dùng chốt 15/12/2026): chỉ chụp theo danh sách cửa hàng + ngày. Muốn bật lại thì bỏ dòng này (máy chủ vẫn còn action getTripPlan).
     const c = load('ph:plan', null);
     if (c && c.plan && !P.plan) { P.plan = c.plan; P.planAt = c.at || 0; }
     if (!force && P.plan && Date.now() - P.planAt < PLAN_FRESH_MS) return;
@@ -245,8 +246,11 @@ const PH = (() => {
       return;
     }
     if (P.plan && P.plan.note) msg.textContent = 'Lịch chuyến: ' + P.plan.note;
-    const all = P.stores.slice(0, 60);
-    box.innerHTML = all.length ? '<div class="ph-plan-h">Gõ hoặc quét số cửa hàng, hoặc chọn trong danh sách</div>' + all.map(s => storeBtn(s, false)).join('') + (P.stores.length > 60 ? '<div class="sg-note">… còn ' + (P.stores.length - 60) + ' cửa hàng, gõ để lọc</div>' : '')
+    // Không có lịch chuyến: liệt kê TOÀN BỘ danh sách cửa hàng (kèm trạng thái hôm nay), có nút lọc "chỉ hiện cửa hàng chưa xong"
+    const SHOW_MAX = 500, list = P.onlyTodo ? P.stores.filter(s => !storeDone(s.id)) : P.stores, all = list.slice(0, SHOW_MAX);
+    box.innerHTML = P.stores.length ? '<div class="ph-plan-h"><span>Danh sách cửa hàng · ' + P.stores.filter(s => storeDone(s.id)).length + '/' + P.stores.length + ' đã xong hôm nay</span>' +
+        '<button type="button" class="ph-todo-btn' + (P.onlyTodo ? ' on' : '') + '">' + (P.onlyTodo ? 'Hiện tất cả' : 'Chỉ hiện cửa hàng chưa xong') + '</button></div>' +
+        (all.length ? all.map(s => storeBtn(s, false)).join('') : '<div class="sg-note">Tất cả cửa hàng đã xong ✓</div>') + (list.length > SHOW_MAX ? '<div class="sg-note">… còn ' + (list.length - SHOW_MAX) + ' cửa hàng, gõ để lọc</div>' : '')
       : '<div class="sg-note">Chưa tải được danh sách cửa hàng: nhập đủ 4 chữ số (vd 0052) rồi Enter.</div>';
   }
 
