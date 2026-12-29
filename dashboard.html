@@ -79,7 +79,7 @@ const ITEMS = [
     store: 'dk_mover', url: key => 'tv.html#key=' + enc(key) },
   { k: 'SORTING', n: 'Productivity', d: 'Năng suất sorting theo nhân viên, theo giờ và theo Zone / Line. Chọn ngày, tải Excel.',
     store: 'dk_sorting', url: key => 'sorting.html' + (lang ? '?lang=' + enc(lang) : '') + '#key=' + enc(key) },
-  { k: 'INBOUND', n: 'Inbound', d: 'Nhập hàng: OTIF theo kho, PO giao thiếu, scorecard NCC, booking check-in và chất lượng hàng hư / dư.',
+  { k: 'INBOUND', n: 'Inbound', d: 'Năng suất nhập hàng theo nhân viên, theo giờ và theo kho (mát / đông). Chọn ngày, tải Excel.',
     nokey: true, url: () => 'inbound.html' },
 ];
 if (get('dk_all') === '1') ITEMS.push({ k: 'MOVER', n: 'Productivity', d: 'Năng suất mover theo người (có tên và thời gian). Chỉ dành cho quản lý.',

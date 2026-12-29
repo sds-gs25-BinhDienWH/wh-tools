@@ -1,18 +1,25 @@
 'use strict';
-// Bảng INBOUND. Giai đoạn 1: đọc các sheet báo cáo "[COLD-WH-SDS] - BÁO CÁO VẬN HÀNH" (Google Sheet, chia sẻ công khai).
-// Ngày hiển thị là ngày đang chọn trong file nguồn (Trung tâm điều hành). Trang này chỉ đọc, không ghi gì.
-// Giai đoạn 2: khi có DATA HUB thì thay hàm SOURCE.load() bên dưới bằng nguồn mới, phần vẽ giữ nguyên.
+// Bảng NĂNG SUẤT INBOUND (inbound.html) (tạm thời, để báo cáo). Đọc thẳng DATA HUB (Google Sheet công khai), có xem lại theo ngày.
+// Mỗi dòng quét = 1 task. Kho mát: tab InbTracking (Insert Person ID / Insert Datetime / Qty).
+// Kho đông: tab TrackingHis, chỉ lấy Activity Type = Receipt (Insert Person ID hoặc tên / Change Date / Inv. Qty).
+// Tên + vị trí: tab nhân viên; mã quét → tên lấy từ cột Insert Person Name của TrackingHis (chỉ một phần mã có tên, còn lại hiện mã).
+// Khi làm bản kỹ: thay load() bằng nguồn chính thức, phần vẽ giữ nguyên.
 
-const SHEET_ID = '1cpqIJ_lIMkAskgCoQq0lS7ZnQIlP0TS0lDynnb2svUs';
-const GID = { daily: 1710231645, inbound: 1851032537, booking: 18759618, quality: 433529302 };
-const REFRESH_MS = 60000;
+const HUB_ID = '1TVFXkRhCm3Lcxgp3gEMNPfH_w-damb9ZYtvJPTqGbzk';
+const GID = { staff: 0, chilled: 1277697059, frozen: 1139832777 };
+const REFRESH_MS = 300000;      // dữ liệu lớn: làm mới mỗi 5 phút (chỉ khi xem hôm nay)
 const RELOAD_MS = 6 * 3600 * 1000;
-const TIMEOUT_MS = 30000;
+const TIMEOUT_MS = 60000;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const hhmm = t => t ? String(t).slice(11, 16) : '–';
+const strip = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim();
 
-// ---------- Nguồn dữ liệu (thay ở giai đoạn 2) ----------
+// ---------- Đọc CSV ----------
 function parseCsv(text) {
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
@@ -24,181 +31,180 @@ function parseCsv(text) {
     else if (c !== '\r') cell += c;
   }
   if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows.map(r => r.map(x => x.trim()));
+  const head = rows.shift() || [];
+  return rows.filter(r => r.some(x => x !== '')).map(r => { const o = {}; head.forEach((h, i) => { o[h.trim()] = (r[i] || '').trim(); }); return o; });
 }
 async function fetchSheet(gid) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv&gid=' + gid, { signal: ctl.signal, cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' (file nguồn có thể đã bị khoá chia sẻ)');
+    const res = await fetch('https://docs.google.com/spreadsheets/d/' + HUB_ID + '/export?format=csv&gid=' + gid, { signal: ctl.signal, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' (DATA HUB có thể đã bị khoá chia sẻ)');
     const txt = await res.text();
-    if (/^\s*<!doctype html|<html/i.test(txt.slice(0, 200))) throw new Error('File nguồn không còn công khai');
+    if (/^\s*<!doctype html|<html/i.test(txt.slice(0, 200))) throw new Error('DATA HUB không còn công khai');
     return parseCsv(txt);
   } finally { clearTimeout(t); }
 }
-const SOURCE = {
-  async load() {
-    const [daily, inbound, booking, quality] = await Promise.all([GID.daily, GID.inbound, GID.booking, GID.quality].map(fetchSheet));
-    return { daily, inbound, booking, quality };
-  },
-};
 
-// ---------- Đọc bảng theo tiêu đề (không phụ thuộc số dòng cố định) ----------
-const cellsOf = (r, c0, c1) => r.slice(c0, c1 + 1);
-const blank = (r, c0, c1) => !cellsOf(r || [], c0, c1).some(x => x !== '');
-const findRow = (rows, pred, from = 0) => { for (let i = from; i < rows.length; i++) if (pred(rows[i], i)) return i; return -1; };
-const startsWith = (rows, text, from = 0) => findRow(rows, r => r.some(x => x.startsWith(text)), from);
-// Bảng: dòng tiêu đề ở hdr, đọc các dòng dưới cho tới khi trống (hoặc gặp dòng thoả stop)
-function table(rows, hdr, c0, c1, stop) {
-  if (hdr < 0) return { head: [], body: [] };
-  const head = cellsOf(rows[hdr], c0, c1), body = [];
-  for (let i = hdr + 1; i < rows.length; i++) {
-    if (blank(rows[i], c0, c1)) break;
-    body.push(cellsOf(rows[i], c0, c1));
-    if (stop && stop(rows[i])) break;
-  }
-  return { head, body };
+// Giờ trong sheet có dòng ghi dd-MM-yyyy HH:mm:ss, dòng ghi yyyy-MM-dd HH:mm:ss: đưa về cùng một dạng
+const normT = t => { const m = String(t || '').match(/^(\d{2})-(\d{2})-(\d{4})(.*)$/); return m ? m[3] + '-' + m[2] + '-' + m[1] + m[4] : String(t || ''); };
+
+// ---------- Chuẩn hoá thành danh sách task ----------
+let HUB = null, hubAt = 0;      // bản tải gần nhất (dùng lại khi đổi ngày)
+async function loadHub(force) {
+  if (!force && HUB && Date.now() - hubAt < 60000) return HUB;
+  const [staff, chilled, frozen] = await Promise.all([GID.staff, GID.chilled, GID.frozen].map(fetchSheet));
+
+  // tên + vị trí (có dấu) từ tab nhân viên, ghép theo tên không dấu
+  const emp = {};
+  staff.forEach(r => { const n = r['Tên nhân viên']; if (n) emp[strip(n)] = { name: n, pos: r['Vị trí'] || '' }; });
+  // mã quét → tên (không dấu) từ TrackingHis; và tên → mã để gộp các dòng cũ không có mã
+  const idName = {}, nameId = {};
+  frozen.forEach(r => { const id = r['Insert Person ID'], nm = r['Insert Person Name']; if (id && nm) { idName[id] = nm; nameId[strip(nm)] = id; } });
+  const who = (id, nm) => {
+    const key = id || nameId[strip(nm)] || (nm ? 'n:' + strip(nm) : '');
+    const raw = nm || idName[key] || '';
+    const e = emp[strip(raw)];
+    return { key, id: id || nameId[strip(nm)] || '', name: e ? e.name : raw, pos: e ? e.pos : '' };
+  };
+
+  const tasks = [];
+  chilled.forEach(r => {
+    const id = r['Insert Person ID']; if (!id) return;
+    const w = who(id, ''), t = normT(r['Insert Datetime']);
+    tasks.push({ date: r['_date'], t, key: w.key, id: w.id, name: w.name, pos: w.pos, qty: +r['Qty. - Qty.'] || 0, item: r['Item Code'], po: r['Inb. No.'], wh: 'Kho mát', type: r['Inb. Type'] || '' });
+  });
+  frozen.forEach(r => {
+    if (r['Activity Type'] !== 'Receipt') return;
+    const w = who(r['Insert Person ID'], r['Insert Person Name']); if (!w.key) return;
+    tasks.push({ date: r['_date'], t: normT(r['Change Date']), key: w.key, id: w.id, name: w.name, pos: w.pos, qty: +r['Inv. Qty.'] || 0, item: r['Src. Item Code'] || r['Dest. Item Code'] || '', po: r['Ref. No.'] || r['Org. No.'] || '', wh: 'Kho đông', type: r['Menu Nm'] || 'Receipt' });
+  });
+  HUB = { tasks, days: [...new Set(tasks.map(x => x.date))].sort() }; hubAt = Date.now();
+  return HUB;
 }
-const dateIn = s => (String(s).match(/\d{2}\/\d{2}\/\d{4}/) || [''])[0];
 
-function parseAll(d) {
-  const ib = d.inbound, bk = d.booking, ql = d.quality, dy = d.daily;
-  const out = { date: '', at: '' };
-
-  // Inbound / OTIF
-  const kh = findRow(ib, r => r[1] === 'PO KẾ HOẠCH');
-  out.otif = kh < 0 ? null : { head: cellsOf(ib[kh], 1, 6), val: cellsOf(ib[kh + 1] || [], 1, 6), note: cellsOf(ib[kh + 2] || [], 1, 6) };
-  out.date = dateIn(ib[0] ? ib[0].join(' ') : '') || dateIn(dy[0] ? dy[0].join(' ') : '');
-  out.kho = table(ib, startsWith(ib, '1. TỔNG HỢP') + 1, 1, 8);
-  out.po = table(ib, startsWith(ib, '2. CẢNH BÁO') + 1, 1, 8);
-  out.sup = table(ib, startsWith(ib, '3. SCORECARD') + 1, 1, 8);
-  // Daily Inbound (plan / actual)
-  const di = findRow(dy, r => r[0] === 'IB');
-  out.daily = table(dy, di, 0, 7);
-
-  // Booking
-  const b0 = findRow(bk, r => r[0] === 'BOOKING');
-  out.bkKpi = b0 < 0 ? null : { idx: [0, 2, 4, 5, 7, 9, 10, 12], head: [0, 2, 4, 5, 7, 9, 10, 12].map(i => bk[b0][i]), val: [0, 2, 4, 5, 7, 9, 10, 12].map(i => (bk[b0 + 1] || [])[i] || ''), note: [0, 2, 4, 5, 7, 9, 10, 12].map(i => (bk[b0 + 2] || [])[i] || '') };
-  const s0 = findRow(bk, r => r[0] === 'Khung giờ');
-  out.slots = table(bk, s0, 0, 10, r => r[0] === 'Tổng');
-  const n0 = findRow(bk, r => r[0] === 'Khung giờ' && r[1] === 'NCC Mát');
-  out.supSlots = table(bk, n0, 0, 8, r => r[0] === 'Tổng');
-  const sl = startsWith(bk, 'Tổng NCC Booking');
-  out.supSum = sl < 0 ? '' : bk[sl][0];
-  const upd = findRow(bk, r => r.includes('Cập nhật'));
-  out.at = upd < 0 ? '' : (bk[upd][bk[upd].indexOf('Cập nhật') + 2] || '');
-
-  // Chất lượng
-  const q0 = findRow(ql, r => r[1] === 'PCS NHẬN (MÁT)');
-  out.qKpi = q0 < 0 ? null : { head: cellsOf(ql[q0], 1, 6), val: cellsOf(ql[q0 + 1] || [], 1, 6), note: cellsOf(ql[q0 + 2] || [], 1, 6) };
-  out.pareto = table(ql, startsWith(ql, '1. PHÂN TÍCH') + 1, 1, 8);
-  out.qSup = table(ql, startsWith(ql, '2. TOP 10') + 1, 1, 8);
-  const lg = startsWith(ql, '3. NHẬT KÝ');
-  out.logTitle = lg < 0 ? '' : ql[lg][1];
-  out.log = table(ql, lg + 1, 1, 10);
-  return out;
+// ---------- Tính số liệu một ngày ----------
+const ms = t => Date.parse(String(t).replace(' ', 'T'));
+function summarize(hub, date) {
+  const rows = hub.tasks.filter(x => x.date === date && x.t);
+  const P = {}, H = {}, W = {};
+  rows.forEach(x => {
+    const p = P[x.key] || (P[x.key] = { key: x.key, id: x.id, name: x.name, pos: x.pos, lines: 0, qty: 0, first: x.t, last: x.t });
+    p.lines++; p.qty += x.qty; if (x.t < p.first) p.first = x.t; if (x.t > p.last) p.last = x.t;
+    const h = +x.t.slice(11, 13); const hh = H[h] || (H[h] = { h, lines: 0, qty: 0 }); hh.lines++; hh.qty += x.qty;
+    const wk = x.wh + '|' + x.type; const w = W[wk] || (W[wk] = { wh: x.wh, type: x.type, lines: 0, qty: 0 }); w.lines++; w.qty += x.qty;
+  });
+  const people = Object.values(P).map(p => ({ ...p, qtyPerHour: Math.round(p.qty / Math.max(1, (ms(p.last) - ms(p.first)) / 60000) * 60) }));
+  return {
+    date, rows, people, hourly: Object.values(H).sort((a, b) => a.h - b.h), wh: Object.values(W).sort((a, b) => b.qty - a.qty),
+    total: { lines: rows.length, qty: rows.reduce((s, x) => s + x.qty, 0), items: new Set(rows.map(x => x.item).filter(Boolean)).size, last: rows.reduce((m, x) => x.t > m ? x.t : m, '') },
+  };
 }
 
 // ---------- Vẽ ----------
-const isNum = s => /^[-+]?[\d.,]+\s*(%|')?$/.test(s) || s === '—';
-const pct = s => { const m = String(s).replace('%', '').replace(',', '.'); return parseFloat(m); };
-function cellHtml(v, head) {
-  const t = String(v);
-  if (/trạng thái|^loại$|đánh giá/i.test(head)) {
-    const u = t.toUpperCase();
-    const cls = /SHORT|NO-?SHOW|HƯ|CAO/.test(u) ? 'bad' : /FULL|^OK|THẤP|TỐT/.test(u) ? 'ok' : /PEND|TRUNG|DƯ/.test(u) ? 'warn' : '';
-    return '<span class="chip ' + cls + '">' + esc(t) + '</span>';
-  }
-  if (/^(thiếu|gap)/i.test(head) && t && t !== '0') return '<span class="neg">' + esc(t) + '</span>';
-  if (/^-\d/.test(t) && /%/.test(t)) return '<span class="neg">' + esc(t) + '</span>';
-  return esc(t);
-}
-function tableHtml(t, opts) {
-  opts = opts || {};
-  if (!t || !t.body.length) return '<div class="wrap"><div class="empty">Chưa có dữ liệu</div></div>';
-  const th = t.head.map(h => '<th' + (opts.left && opts.left.includes(h) ? '' : '') + '>' + esc(h) + '</th>').join('');
-  const tb = t.body.map(r => {
-    const tot = /^(tổng|total)$/i.test(r[opts.totCol || 0]);
-    return '<tr' + (tot ? ' class="tot"' : '') + '>' + r.map((v, i) => '<td' + (isNum(v) && i > 0 ? ' class="r"' : '') + '>' + cellHtml(v, t.head[i] || '') + '</td>').join('') + '</tr>';
-  }).join('');
-  return '<div class="wrap"><table><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div>';
-}
-function kpiHtml(k, target) {   // target: { chỉ số ô: ngưỡng % }, dưới ngưỡng thì đỏ
-  if (!k) return '';
-  return '<div class="kpis">' + k.head.map((h, i) => {
-    const v = k.val[i] || '–', p = pct(v);
-    const cls = target && target[i] != null ? (p < target[i] ? 'red' : 'green') : '';
-    return '<div class="kpi"><div class="l">' + esc(h) + '</div><div class="v ' + cls + '">' + esc(v) + '</div><div class="n">' + esc(k.note[i] || '') + '</div></div>';
-  }).join('') + '</div>';
-}
-const sect = (title, html) => '<h2>' + esc(title) + '</h2>' + html;
+let last = null, loading = false, st = { kind: 'loading' };
+const flt = { pos: '', sort: 'qty', dir: -1 };
+try { const s = JSON.parse(localStorage.getItem('ik_flt') || '{}'); if (s.sort) flt.sort = s.sort; if (s.dir) flt.dir = s.dir < 0 ? -1 : 1; if (s.pos) flt.pos = s.pos; } catch (e) { /* bỏ qua */ }
+const saveFlt = () => { try { localStorage.setItem('ik_flt', JSON.stringify(flt)); } catch (e) { /* bỏ qua */ } if (last) render(last); };
+const tph = p => Math.round(p.lines / Math.max(1, (ms(p.last) - ms(p.first)) / 60000) * 60);
 
-function renderIb(d) {
-  $('ib').innerHTML =
-    kpiHtml(d.otif, { 3: 95, 4: 95 }) +
-    sect('1. TỔNG HỢP NHẬP HÀNG THEO KHO', tableHtml(d.kho)) +
-    sect('2. KẾ HOẠCH / THỰC TẾ (DAILY INBOUND)', tableHtml(d.daily)) +
-    sect('3. CẢNH BÁO PO GIAO THIẾU / KHÔNG GIAO', tableHtml(d.po)) +
-    sect('4. SCORECARD NHÀ CUNG CẤP (TOP 15 THEO KẾ HOẠCH)', tableHtml(d.sup));
+function setStatus() {
+  $('status').textContent = st.kind === 'ok' ? 'Cập nhật lúc ' + st.time + (st.auto ? ' · tự làm mới mỗi 5 phút' : ' · ngày cũ, không tự làm mới') + (st.range ? ' · dữ liệu có: ' + st.range : '') :
+    st.kind === 'err' ? 'Không tải được: ' + st.msg : 'Đang tải…';
+  $('dot').classList.toggle('err', st.kind === 'err');
+  $('live').textContent = st.kind === 'ok' && st.auto ? '● Trực tiếp' : '';
 }
-const COL = { 'Đúng giờ': '#16a34a', 'Sớm': '#2563eb', 'Trễ': '#dc2626', 'Chưa CI': '#9ca3af' };
-function renderBk(d) {
-  let slots = '<div class="wrap"><div class="empty">Chưa có dữ liệu</div></div>';
-  if (d.slots.body.length) {
-    const body = d.slots.body.filter(r => r[0] !== 'Tổng'), tot = d.slots.body.find(r => r[0] === 'Tổng');
-    const n = x => parseInt(String(x).replace(/\D/g, ''), 10) || 0;
-    const rows = body.map(r => {
-      const [ok, early, late, none] = [r[5], r[6], r[7], r[8]].map(n), sum = (ok + early + late + none) || 1;
-      const bar = '<div class="stack" title="Đúng giờ ' + ok + ' · Sớm ' + early + ' · Trễ ' + late + ' · Chưa CI ' + none + '">' +
-        [[ok, COL['Đúng giờ']], [early, COL['Sớm']], [late, COL['Trễ']], [none, COL['Chưa CI']]].map(x => '<i style="width:' + (x[0] / sum * 100) + '%;background:' + x[1] + '"></i>').join('') + '</div>';
-      return '<tr><td>' + esc(r[0]) + '</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => '<td class="r">' + esc(r[i]) + '</td>').join('') + '<td>' + bar + '</td></tr>';
-    }).join('');
-    const totRow = tot ? '<tr class="tot"><td>Tổng</td>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => '<td class="r">' + esc(tot[i]) + '</td>').join('') + '<td></td></tr>' : '';
-    slots = '<div class="wrap"><table><thead><tr>' + d.slots.head.slice(0, 11).map(h => '<th>' + esc(h) + '</th>').join('') + '<th>Cơ cấu</th></tr></thead><tbody>' + rows + totRow + '</tbody></table></div>' +
-      '<div class="leg">' + Object.keys(COL).map(k => '<span><b style="background:' + COL[k] + '"></b>' + k + '</span>').join('') + '</div>';
-  }
-  $('bk').innerHTML =
-    kpiHtml(d.bkKpi, { 7: 90 }) +
-    sect('1. THEO KHUNG GIỜ BOOKING', slots) +
-    sect('2. SỐ NCC BOOKING VÀ TỈ TRỌNG SLOT', (d.supSum ? '<p class="note">' + esc(d.supSum) + '</p>' : '') + tableHtml(d.supSlots));
-}
-function renderQl(d) {
-  $('ql').innerHTML =
-    kpiHtml(d.qKpi) +
-    sect('1. PHÂN TÍCH PARETO NGUYÊN NHÂN', tableHtml(d.pareto, { totCol: 0 })) +
-    sect('2. TOP 10 NHÀ CUNG CẤP PHÁT SINH HÀNG HƯ', tableHtml(d.qSup)) +
-    sect(d.logTitle || '3. NHẬT KÝ HÀNG HƯ & HÀNG DƯ', tableHtml(d.log));
+function drawTaskLine() {
+  const box = $('hbars'), old = box.querySelector('svg.tl'); if (old) old.remove();
+  const cols = [...box.querySelectorAll('.hb')]; if (!cols.length) return;
+  const b0 = box.getBoundingClientRect(), tmax = Math.max(...cols.map(c => +c.dataset.t));
+  if (!tmax) return;
+  const bars = cols.map(c => c.querySelector('.b').getBoundingClientRect());
+  const base = Math.max(...bars.map(r => r.bottom)), plotH = Math.max(40, base - Math.min(...bars.map(r => r.top)));
+  const pts = cols.map(c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2 - b0.left, y: base - b0.top - (+c.dataset.t) / tmax * plotH * 0.92 }; });
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'tl'); svg.setAttribute('width', b0.width); svg.setAttribute('height', b0.height);
+  svg.innerHTML = '<polyline fill="none" stroke="#D97706" stroke-width="3" stroke-linejoin="round" points="' + pts.map(p => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ') + '"/>' +
+    pts.map(p => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#fff" stroke="#D97706" stroke-width="2.5"/>').join('');
+  box.appendChild(svg);
 }
 
-let busy = false;
-function setStatus(kind, msg) {
-  $('status').textContent = kind === 'err' ? 'Không tải được: ' + msg : kind === 'load' ? 'Đang tải…' : msg;
-  $('dot').classList.toggle('err', kind === 'err');
-  $('live').textContent = kind === 'ok' ? '● Tự làm mới mỗi ' + REFRESH_MS / 1000 + ' giây' : '';
+function render(d) {
+  const t = d.total;
+  $('sLines').textContent = fmt(t.lines); $('sQty').textContent = fmt(t.qty); $('sItems').textContent = fmt(t.items);
+  $('sPeople').textContent = fmt(d.people.length); $('sLast').textContent = hhmm(t.last);
+
+  const SORTS = { qty: p => p.qty, lines: p => p.lines, qph: p => p.qtyPerHour, tph, name: p => (p.name || p.id).toLowerCase(), start: p => p.first };
+  const LABEL = { qty: 'SL', lines: 'Task', qph: 'SL/giờ', tph: 'Task/giờ', name: 'Nhân viên', start: 'Giờ bắt đầu' };
+  const poss = [...new Set(d.people.map(p => p.pos).filter(Boolean))].sort();
+  if (flt.pos && !poss.includes(flt.pos)) flt.pos = '';
+  $('fPos').innerHTML = '<option value="">Tất cả</option>' + poss.map(x => '<option' + (x === flt.pos ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  $('fSort').innerHTML = Object.keys(SORTS).map(k => '<option value="' + k + '"' + (k === flt.sort ? ' selected' : '') + '>' + LABEL[k] + '</option>').join('');
+  $('fDir').textContent = flt.dir < 0 ? '▼' : '▲';
+  const ppl = d.people.filter(p => !flt.pos || p.pos === flt.pos), sk = SORTS[flt.sort] || SORTS.qty;
+  ppl.sort((x, y) => { const a = sk(x), b = sk(y); return (a < b ? -1 : a > b ? 1 : 0) * flt.dir; });
+  const max = Math.max(1, ...ppl.map(p => p.qty));
+  const rowHtml = (p, i) => {
+    const pct = Math.round(p.qty / max * 100);
+    return `<div class="tr"><div class="c-no">${i + 1}</div>
+      <div class="c-name" title="${esc(p.name || p.id)}">${esc(p.name || p.id || '?')}<span class="sub" title="${esc(p.id)}">${esc([p.name && p.id ? p.id : '', 'Bắt đầu ' + hhmm(p.first)].filter(Boolean).join(' · '))}</span></div>
+      <div class="c-pos" title="${esc(p.pos)}">${esc(p.pos)}</div>
+      <div class="c-n">${fmt(p.lines)}</div><div class="c-n">${fmt(p.qty)}</div><div class="c-n">${fmt(p.qtyPerHour)}</div><div class="c-n">${fmt(tph(p))}</div>
+      <div class="c-bar"><div class="track" title="${pct}%"><i style="width:${pct}%"></i></div></div></div>`;
+  };
+  const split = ppl.length > 8 ? Math.ceil(ppl.length / 2) : ppl.length;
+  $('rows').innerHTML = ppl.length ? ppl.slice(0, split).map(rowHtml).join('') : '<div class="empty">Chưa có dữ liệu cho ngày này</div>';
+  $('rows2').innerHTML = ppl.slice(split).map((p, i) => rowHtml(p, split + i)).join('');
+  $('half2').hidden = ppl.length <= split;
+  $('tblbox').classList.toggle('two', ppl.length > split);
+
+  const byH = {}, tH = {}; d.hourly.forEach(x => { byH[x.h] = x.qty; tH[x.h] = x.lines; });
+  const hs = d.hourly.map(x => x.h), isToday = d.date === todayStr(), nowH = new Date().getHours();
+  const from = hs.length ? Math.min(...hs) : 6, to = Math.min(23, Math.max(from + 5, ...(hs.length ? hs : [from]), isToday ? nowH : 0));
+  const hmax = Math.max(1, ...Object.values(byH));
+  let html = '';
+  for (let h = from; h <= to; h++) {
+    const n = byH[h] || 0;
+    html += `<div class="hb ${isToday && h === nowH ? 'now' : ''}" data-t="${tH[h] || 0}"><div class="n">${n ? fmt(n) : ''}</div><div class="b" style="height:${n ? Math.max(Math.round(n / hmax * 100), 3) : 0}%"></div><div class="h">${h}h</div><div class="tk">${tH[h] ? fmt(tH[h]) : ''}</div></div>`;
+  }
+  $('hbars').innerHTML = html;
+  $('hleg').innerHTML = '<span class="lq">Cột: SL</span><span class="lt">Đường: Task</span>';
+  drawTaskLine();
+  $('zrows').innerHTML = d.wh.map(z => `<div class="zr"><div>${esc(z.wh)}</div><div>${esc(z.type)}</div><div class="c-n">${fmt(z.lines)}</div><div class="c-n">${fmt(z.qty)}</div></div>`).join('') || '<div class="empty">–</div>';
 }
-async function refresh() {
-  if (busy) return; busy = true; $('btnRefresh').disabled = true; setStatus('load');
+
+async function load(force) {
+  if (loading) return; loading = true;
   try {
-    const d = parseAll(await SOURCE.load());
-    $('day').textContent = d.date ? 'Ngày ' + d.date + ' (theo file nguồn)' : 'Ngày –';
-    renderIb(d); renderBk(d); renderQl(d);
-    const now = new Date();
-    setStatus('ok', 'Cập nhật lúc ' + now.toLocaleTimeString('vi-VN') + (d.at ? ' · nguồn cập nhật ' + d.at : ''));
-  } catch (e) {
-    setStatus('err', e && e.name === 'AbortError' ? 'quá thời gian chờ' : String((e && e.message) || e));
-  } finally { busy = false; $('btnRefresh').disabled = false; }
+    const date = $('date').value || todayStr();
+    const hub = await loadHub(force);
+    last = summarize(hub, date); render(last);
+    const r = hub.days.filter(x => x.length === 10 && x >= '2026-12-01');
+    st = { kind: 'ok', time: new Date().toLocaleTimeString('vi-VN', { hour12: false }), auto: date === todayStr(), range: r.length ? r[0].split('-').reverse().join('/') + ' → ' + r[r.length - 1].split('-').reverse().join('/') : '' };
+  } catch (e) { st = { kind: 'err', msg: e && e.name === 'AbortError' ? 'quá thời gian chờ' : String((e && e.message) || e) }; }
+  finally { loading = false; setStatus(); }
 }
 
-$('tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== b.dataset.t; });
-  $('gbar').hidden = b.dataset.t === 'pr';          // tab Năng suất có thanh công cụ riêng (chọn ngày)
-  if (b.dataset.t === 'pr' && window.ikActivate) window.ikActivate();
-  try { history.replaceState(null, '', '#' + b.dataset.t); } catch (e2) { /* bỏ qua */ }
-});
-$('btnRefresh').addEventListener('click', refresh);
-const h0 = location.hash.slice(1); if (['ib', 'bk', 'ql', 'pr'].includes(h0)) document.querySelector('#tabs [data-t="' + h0 + '"]').click();
-refresh();
-setInterval(refresh, REFRESH_MS);
+function downloadXlsx() {
+  if (typeof XLSX === 'undefined') { alert('Chưa tải được thư viện Excel (cần Internet để tải xlsx.full.min.js)'); return; }
+  if (!last) return;
+  const d = last, wb = XLSX.utils.book_new();
+  const add = (name, rows, w) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = w.map(x => ({ wch: x })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add('Nhân viên', [['#', 'Mã quét', 'Tên', 'Vị trí', 'Task', 'SL', 'SL/giờ', 'Task/giờ', 'Bắt đầu', 'Kết thúc']].concat(
+    d.people.slice().sort((a, b) => b.qty - a.qty).map((p, i) => [i + 1, p.id, p.name, p.pos, p.lines, p.qty, p.qtyPerHour, tph(p), p.first.slice(11), p.last.slice(11)])), [4, 14, 24, 16, 8, 9, 9, 9, 10, 10]);
+  add('Theo giờ', [['Giờ', 'Task', 'SL']].concat(d.hourly.map(h => [h.h + 'h', h.lines, h.qty])), [8, 10, 10]);
+  add('Theo kho', [['Kho', 'Loại', 'Task', 'SL']].concat(d.wh.map(z => [z.wh, z.type, z.lines, z.qty])), [10, 24, 10, 10]);
+  add('Chi tiết', [['Ngày', 'Giờ quét', 'Kho', 'Mã quét', 'Tên', 'Mã hàng', 'PO / Inb No.', 'SL']].concat(d.rows.slice().sort((a, b) => a.t < b.t ? -1 : 1).map(x => [x.date, x.t.slice(11), x.wh, x.id, x.name, x.item, x.po, x.qty])), [11, 10, 10, 14, 24, 16, 20, 8]);
+  XLSX.writeFile(wb, 'InboundProductivity_' + d.date + '.xlsx');
+}
+
+$('date').value = todayStr(); $('date').max = todayStr();
+$('date').addEventListener('change', () => load());
+$('btnToday').addEventListener('click', () => { $('date').value = todayStr(); load(true); });
+$('btnXlsx').addEventListener('click', downloadXlsx);
+$('fPos').addEventListener('change', e => { flt.pos = e.target.value; saveFlt(); });
+$('fSort').addEventListener('change', e => { flt.sort = e.target.value; flt.dir = e.target.value === 'name' ? 1 : -1; saveFlt(); });
+$('fDir').addEventListener('click', () => { flt.dir = -flt.dir; saveFlt(); });
+window.addEventListener('resize', () => { if (last) drawTaskLine(); });
+setStatus(); load();
+setInterval(() => { if (($('date').value || todayStr()) === todayStr()) { hubAt = 0; load(true); } }, REFRESH_MS);
 setTimeout(() => location.reload(), RELOAD_MS);
