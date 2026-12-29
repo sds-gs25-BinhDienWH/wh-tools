@@ -193,10 +193,12 @@ $('tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== b.dataset.t; });
+  $('gbar').hidden = b.dataset.t === 'pr';          // tab Năng suất có thanh công cụ riêng (chọn ngày)
+  if (b.dataset.t === 'pr' && window.ikActivate) window.ikActivate();
   try { history.replaceState(null, '', '#' + b.dataset.t); } catch (e2) { /* bỏ qua */ }
 });
 $('btnRefresh').addEventListener('click', refresh);
-const h0 = location.hash.slice(1); if (['ib', 'bk', 'ql'].includes(h0)) document.querySelector('#tabs [data-t="' + h0 + '"]').click();
+const h0 = location.hash.slice(1); if (['ib', 'bk', 'ql', 'pr'].includes(h0)) document.querySelector('#tabs [data-t="' + h0 + '"]').click();
 refresh();
 setInterval(refresh, REFRESH_MS);
 setTimeout(() => location.reload(), RELOAD_MS);

@@ -1,4 +1,5 @@
 'use strict';
+(function () {
 // Bảng NĂNG SUẤT INBOUND (tạm thời, để báo cáo). Đọc thẳng DATA HUB (Google Sheet công khai), có xem lại theo ngày.
 // Mỗi dòng quét = 1 task. Kho mát: tab InbTracking (Insert Person ID / Insert Datetime / Qty).
 // Kho đông: tab TrackingHis, chỉ lấy Activity Type = Receipt (Insert Person ID hoặc tên / Change Date / Inv. Qty).
@@ -108,10 +109,9 @@ const saveFlt = () => { try { localStorage.setItem('ik_flt', JSON.stringify(flt)
 const tph = p => Math.round(p.lines / Math.max(1, (ms(p.last) - ms(p.first)) / 60000) * 60);
 
 function setStatus() {
-  $('status').textContent = st.kind === 'ok' ? 'Cập nhật lúc ' + st.time + (st.auto ? ' · tự làm mới mỗi 5 phút' : ' · ngày cũ, không tự làm mới') + (st.range ? ' · dữ liệu có: ' + st.range : '') :
+  $('pstatus').textContent = st.kind === 'ok' ? 'Cập nhật lúc ' + st.time + (st.auto ? ' · tự làm mới mỗi 5 phút' : ' · ngày cũ, không tự làm mới') + (st.range ? ' · dữ liệu có: ' + st.range : '') :
     st.kind === 'err' ? 'Không tải được: ' + st.msg : 'Đang tải…';
-  $('dot').classList.toggle('err', st.kind === 'err');
-  $('live').textContent = st.kind === 'ok' && st.auto ? '● Trực tiếp' : '';
+    $('plive').textContent = st.kind === 'ok' && st.auto ? '● Trực tiếp' : '';
 }
 function drawTaskLine() {
   const box = $('hbars'), old = box.querySelector('svg.tl'); if (old) old.remove();
@@ -204,7 +204,12 @@ $('btnXlsx').addEventListener('click', downloadXlsx);
 $('fPos').addEventListener('change', e => { flt.pos = e.target.value; saveFlt(); });
 $('fSort').addEventListener('change', e => { flt.sort = e.target.value; flt.dir = e.target.value === 'name' ? 1 : -1; saveFlt(); });
 $('fDir').addEventListener('click', () => { flt.dir = -flt.dir; saveFlt(); });
-window.addEventListener('resize', () => { if (last) drawTaskLine(); });
-setStatus(); load();
-setInterval(() => { if (($('date').value || todayStr()) === todayStr()) { hubAt = 0; load(true); } }, REFRESH_MS);
-setTimeout(() => location.reload(), RELOAD_MS);
+window.addEventListener('resize', () => { if (last && !$('pr').hidden) drawTaskLine(); });
+
+// Chỉ tải dữ liệu khi mở tab Năng suất lần đầu (dữ liệu vài MB); mỗi lần mở lại thì vẽ lại đường task vì lúc ẩn không đo được kích thước.
+let started = false;
+window.ikActivate = () => {
+  if (!started) { started = true; setStatus(); load(); setInterval(() => { if (!$('pr').hidden && ($('date').value || todayStr()) === todayStr()) { hubAt = 0; load(true); } }, REFRESH_MS); }
+  else if (last) drawTaskLine();
+};
+})();

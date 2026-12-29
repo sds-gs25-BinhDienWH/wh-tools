@@ -49,3 +49,4 @@ tr.tot td{font-weight:800;background:#F9FAFB}
 .dot{width:9px;height:9px;border-radius:50%;background:#16a34a;flex:none}
 .dot.err{background:#dc2626}
 @media(max-width:640px){.logo{flex-basis:130px;font-size:16px}.title{font-size:14px}.kpi .v{font-size:22px}}
+#gbar[hidden]{display:none}
