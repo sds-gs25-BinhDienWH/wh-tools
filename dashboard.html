@@ -79,6 +79,8 @@ const ITEMS = [
     store: 'dk_mover', url: key => 'tv.html#key=' + enc(key) },
   { k: 'SORTING', n: 'Productivity', d: 'Năng suất sorting theo nhân viên, theo giờ và theo Zone / Line. Chọn ngày, tải Excel.',
     store: 'dk_sorting', url: key => 'sorting.html' + (lang ? '?lang=' + enc(lang) : '') + '#key=' + enc(key) },
+  { k: 'INBOUND', n: 'Inbound', d: 'Nhập hàng: OTIF theo kho, PO giao thiếu, scorecard NCC, booking check-in và chất lượng hàng hư / dư.',
+    nokey: true, url: () => 'inbound.html' },
 ];
 if (get('dk_all') === '1') ITEMS.push({ k: 'MOVER', n: 'Productivity', d: 'Năng suất mover theo người (có tên và thời gian). Chỉ dành cho quản lý.',
   store: 'dk_mover', url: key => 'productivity.html#key=' + enc(key) });
@@ -89,7 +91,7 @@ $('cards').innerHTML = ITEMS.map((i, n) =>
 let pending = null;
 $('cards').addEventListener('click', e => {
   const b = e.target.closest('.card'); if (!b) return;
-  const i = ITEMS[Number(b.dataset.n)], key = get(i.store);
+  const i = ITEMS[Number(b.dataset.n)], key = i.nokey ? '-' : get(i.store);
   if (key) { location.href = i.url(key); return; }
   pending = i; $('mt').textContent = i.k + ' ' + i.n; $('code').value = ''; $('modal').hidden = false; $('code').focus();
 });
