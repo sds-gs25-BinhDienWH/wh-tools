@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Năng suất theo người</title>
+<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="stylesheet" href="kpi.css?v=6">
+<link rel="stylesheet" href="people.css?v=1">
+</head>
+<body>
+<div class="board">
+  <div class="head">
+    <a class="logo" href="dashboard.html" title="Trang chủ">SAMSUNG SDS</a>
+    <div class="title">NĂNG SUẤT THEO NGƯỜI · INBOUND + SORTING + MOVER</div>
+  </div>
+
+  <div class="bar">
+    <label>Ngày <input type="date" id="date"></label>
+    <button id="btnToday" type="button">Hôm nay</button>
+    <button id="btnReload" type="button" class="primary">Làm mới</button>
+    <button id="btnXlsx" type="button">Tải Excel</button>
+    <label>Vị trí <select id="fPos"></select></label>
+    <label>Sắp xếp <select id="fSort"><option value="name">Tên</option><option value="tot">Tổng SL</option><option value="first">Giờ bắt đầu</option></select></label>
+    <span class="chips" id="chips"></span>
+    <span class="live" id="live"></span>
+  </div>
+
+  <div class="legend" id="legend"></div>
+  <div id="msg" class="msg" hidden></div>
+
+  <main>
+    <section class="panel">
+      <div class="scroll"><table id="grid" class="pg"></table></div>
+      <p class="hint">Số trong ô = SL hoàn thành trong giờ đó, màu = loại việc. Một giờ làm nhiều việc thì ô chia đôi theo màu. Xám = ngoài ca (ca suy ra từ giờ quét đầu và cuối), xám nhạt = giờ nghỉ trưa, đỏ = trong ca nhưng không có sản lượng, dấu &gt; / &lt; = bắt đầu / kết thúc giữa giờ.</p>
+    </section>
+    <section class="panel" id="alias" hidden>
+      <h3>Ghép tên (những người chỉ xuất hiện ở một nguồn)</h3>
+      <p class="hint">Cùng một người nhưng tên viết khác nhau ở các hệ thống thì chọn để gộp thành một dòng. Lựa chọn được lưu trên máy này.</p>
+      <div id="aliasList" class="aliaslist"></div>
+    </section>
+  </main>
+  <div class="foot">SAMSUNG SDS · SDS-GS25 Binh Dien Warehouse</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="inbound-data.js?v=1"></script>
+<script src="people.js?v=1"></script>
+</body>
+</html>

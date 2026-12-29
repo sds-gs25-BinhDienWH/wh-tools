@@ -81,6 +81,8 @@ const ITEMS = [
     store: 'dk_sorting', url: key => 'sorting.html' + (lang ? '?lang=' + enc(lang) : '') + '#key=' + enc(key) },
   { k: 'INBOUND', n: 'Inbound', d: 'Năng suất nhập hàng theo nhân viên, theo giờ và theo kho (mát / đông). Chọn ngày, tải Excel.',
     nokey: true, url: () => 'inbound.html' },
+  { k: 'ALL', n: 'Theo người', d: 'Báo cáo năng suất gộp Inbound + Sorting + Mover: mỗi người một dòng, SL theo từng giờ, màu theo loại việc.',
+    nokey: true, url: () => 'people.html' },
 ];
 if (get('dk_all') === '1') ITEMS.push({ k: 'MOVER', n: 'Productivity', d: 'Năng suất mover theo người (có tên và thời gian). Chỉ dành cho quản lý.',
   store: 'dk_mover', url: key => 'productivity.html#key=' + enc(key) });

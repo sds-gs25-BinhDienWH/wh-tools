@@ -1,0 +1,29 @@
+/* Báo cáo năng suất theo người: lưới người × giờ, màu theo loại việc */
+:root{--c-I:#15803D;--c-S:#1F5FD8;--c-M:#D97706}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:8px 16px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px}
+.i-I{background:var(--c-I)}.i-S{background:var(--c-S)}.i-M{background:var(--c-M)}.i-off{background:#D9D9D9}.i-brk{background:#F2F2F2;border:1px solid #D1D5DB}.i-idle{background:#E5121D}
+.chips .chip{cursor:default}
+.chip.warn{background:#FEF3C7;color:var(--amber)}
+table.pg{border-collapse:separate;border-spacing:0;font-size:13px}
+table.pg th{text-align:center;padding:6px 4px;position:sticky;top:0;background:#fff;z-index:1;border-bottom:2px solid var(--line);font-weight:800;color:var(--ink)}
+table.pg th:nth-child(-n+2),table.pg td:nth-child(-n+2){text-align:left;white-space:nowrap}
+table.pg td{padding:0;border-bottom:1px solid #fff;border-right:1px solid #fff;height:30px;min-width:48px}
+table.pg td.nm{padding:0 10px 0 6px;font-weight:700;min-width:150px}
+table.pg td.ps{padding:0 10px 0 6px;color:var(--muted);font-weight:600}
+table.pg td.sum{padding:0 8px;text-align:right;white-space:nowrap;font-weight:700;border-left:2px solid var(--line)}
+table.pg td.sum .t{display:inline-block;font-size:11px;font-weight:800;padding:1px 6px;border-radius:9px;margin-left:4px;color:#fff}
+table.pg td.sum .t.I{background:var(--c-I)}table.pg td.sum .t.S{background:var(--c-S)}table.pg td.sum .t.M{background:var(--c-M)}
+.cell{display:flex;height:30px;align-items:stretch}
+.cell b{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;min-width:0;padding:0 2px}
+.cell b.I{background:var(--c-I)}.cell b.S{background:var(--c-S)}.cell b.M{background:var(--c-M)}
+.cell u{text-decoration:none;font-size:11px;font-weight:900;margin:0 2px;color:#FFD9B8}
+td.off{background:#D9D9D9}td.brk{background:#F2F2F2}td.idle{background:#E5121D}td.out{background:#fff}
+.aliaslist{display:flex;flex-direction:column;gap:6px}
+.aliaslist div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.aliaslist select{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--line);border-radius:6px}
+.aliaslist .src{font-size:11px;font-weight:800;color:#fff;padding:1px 6px;border-radius:9px}
+.aliaslist .src.I{background:var(--c-I)}.aliaslist .src.S{background:var(--c-S)}.aliaslist .src.M{background:var(--c-M)}
+.aliaslist button{font:inherit;font-size:12px;font-weight:700;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+@media(max-width:900px){table.pg td{min-width:40px}}

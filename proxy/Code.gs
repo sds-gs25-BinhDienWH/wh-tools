@@ -69,6 +69,7 @@ function doPost(e) {
     if (req.action === 'complete') return out(complete_(req));
     if (req.action === 'dashboard') return out(dashboard_(req.key));
     if (req.action === 'productivity') return out(productivity_(req.key));
+    if (req.action === 'moverDay') return out(moverDay_(req.key, req.date));
 
     const method = String(req.method || 'GET').toUpperCase();
     const path = String(req.path || '');
@@ -312,6 +313,33 @@ function productivity_(key) {
     res.hourly = Object.keys(hourly).map(function (h) { return { h: Number(h), n: hourly[h] }; });
   }
   cache.put('prod', JSON.stringify(res), 30);
+  return res;
+}
+
+// ---------- Mover theo NGÀY, từng dòng (cho báo cáo tổng hợp theo người: people.html) ----------
+// Trả mỗi mã hàng đã XONG ĐỦ trong ngày: người làm, giờ bắt đầu / kết thúc, SL. Cần DASH_KEY (có tên và giờ từng người).
+// Sau khi sửa file này phải Deploy lại (Manage deployments > Edit > New version) thì web mới gọi được.
+function moverDay_(key, date) {
+  const need = PropertiesService.getScriptProperties().getProperty('DASH_KEY');
+  if (!need) return { __error: 'Cần đặt DASH_KEY trong Script properties' };
+  if (String(key || '') !== need) return { __error: 'Sai khoá xem bảng (DASH_KEY)' };
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) ? String(date) : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const cache = CacheService.getScriptCache(), ck = 'moverday_' + day, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  const res = { date: day, rows: [] };
+  const sh = logSs_().getSheetByName(JOB_SHEET);
+  if (sh && sh.getLastRow() > 1) {
+    const n = Math.min(sh.getLastRow() - 1, 20000), first = sh.getLastRow() - n + 1;
+    const vals = sh.getRange(first, 1, n, 11).getValues();               // cột A..K
+    const f = function (d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd HH:mm:ss'); };
+    vals.forEach(function (v) {
+      if (String(v[7]) !== 'XONG ĐỦ' || !(v[0] instanceof Date) || !(v[1] instanceof Date)) return;
+      if (f(v[1]).slice(0, 10) !== day) return;                           // tính theo ngày hoàn thành
+      res.rows.push({ id: String(v[3]), name: String(v[4]), start: f(v[0]), end: f(v[1]), qty: Number(v[10]) || 0 });
+    });
+  }
+  const text = JSON.stringify(res);
+  if (text.length < 90000) cache.put(ck, text, day === Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? 30 : 600);
   return res;
 }
 
